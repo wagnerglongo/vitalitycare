@@ -101,6 +101,46 @@ function para_valor(string $s): float
     return round((float) $s, 2);
 }
 
+/** Quantidade de plantões do lançamento (lançamentos antigos = 1). */
+function qtd_plantoes(array $l): int
+{
+    return max(1, (int) ($l['quantidade'] ?? 1));
+}
+
+/** Valor unitário do lançamento (antigos: total / quantidade). */
+function valor_unitario(array $l): float
+{
+    $u = $l['valor_unitario'] ?? null;
+    return $u !== null && $u !== '' ? (float) $u : round((float) $l['valor'] / qtd_plantoes($l), 2);
+}
+
+/** "3 × R$ 150,00" */
+function qtd_x_valor(array $l): string
+{
+    return qtd_plantoes($l) . ' × ' . dinheiro(valor_unitario($l));
+}
+
+/** Mês de referência do lançamento, ex.: "Nov/2026". */
+function mes_ref(?string $iso): string
+{
+    return $iso ? mb_substr(MESES[(int) date('n', strtotime($iso))], 0, 3) . '/' . date('Y', strtotime($iso)) : '';
+}
+
+/** Meses que podem ser escolhidos no lançamento: o atual e os 5 anteriores ('Y-m' => 'Novembro/2026'). */
+function meses_lancamento(?string $incluir = null): array
+{
+    $lista = [];
+    for ($i = 0; $i < 6; $i++) {
+        $t = strtotime(date('Y-m-01') . " -$i months");
+        $lista[date('Y-m', $t)] = MESES[(int) date('n', $t)] . '/' . date('Y', $t);
+    }
+    if ($incluir && !isset($lista[$incluir])) {
+        $t = strtotime("$incluir-01");
+        $lista[$incluir] = MESES[(int) date('n', $t)] . '/' . date('Y', $t);
+    }
+    return $lista;
+}
+
 function data_br(?string $iso): string
 {
     return $iso ? date('d/m/Y', strtotime($iso)) : '';

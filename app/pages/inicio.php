@@ -26,7 +26,7 @@ foreach ($linhas as $l) {
     if ($l['data'] < $ini) {
         continue;
     }
-    $qtd++;
+    $qtd += qtd_plantoes($l);
     $total += (float) $l['valor'];
     if ($l['pago']) {
         $pago += (float) $l['valor'];
@@ -38,9 +38,9 @@ arsort($porColab);
 arsort($porPac);
 
 // Pendências de todas as datas (o que ficou para trás também aparece)
-$aPagarBanco = q("SELECT COALESCE(NULLIF(co.banco, ''), '__sem') AS banco, SUM(pl.valor) AS total, COUNT(*) AS qtd
+$aPagarBanco = q("SELECT COALESCE(NULLIF(co.banco, ''), '__sem') AS banco, SUM(pl.valor) AS total, SUM(pl.quantidade) AS qtd
     FROM plantoes pl JOIN colaboradores co ON co.id = pl.colaborador_id WHERE pl.pago = 0 GROUP BY COALESCE(NULLIF(co.banco, ''), '__sem') ORDER BY total DESC")->fetchAll();
-$ressarcir = q('SELECT us.id, us.nome, SUM(pl.valor) AS total, COUNT(*) AS qtd FROM plantoes pl JOIN usuarios us ON us.id = pl.adiantado_por
+$ressarcir = q('SELECT us.id, us.nome, SUM(pl.valor) AS total, SUM(pl.quantidade) AS qtd FROM plantoes pl JOIN usuarios us ON us.id = pl.adiantado_por
     WHERE pl.ressarcido = 0' . ($verTudo ? '' : ' AND us.id = ' . (int) $u['id']) . ' GROUP BY us.id, us.nome ORDER BY total DESC')->fetchAll();
 $aRessarcirMeu = 0.0;
 foreach ($ressarcir as $r) {

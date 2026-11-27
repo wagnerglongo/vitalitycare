@@ -63,7 +63,7 @@ cabecalho($verTudo ? 'Lançamentos' : 'Meus lançamentos');
 </form>
 
 <div class="resumo">
-  <span><b><?= count($linhas) ?></b> plantão(ões)</span>
+  <span><b><?= array_sum(array_map('qtd_plantoes', $linhas)) ?></b> plantão(ões) em <b><?= count($linhas) ?></b> lançamento(s)</span>
   <span>Total <b><?= dinheiro($total) ?></b></span>
   <span class="ok">Pago <b><?= dinheiro($pago) ?></b></span>
   <span class="alerta">Pendente <b><?= dinheiro($total - $pago) ?></b></span>
@@ -71,15 +71,16 @@ cabecalho($verTudo ? 'Lançamentos' : 'Meus lançamentos');
 
 <div class="tabela-rolagem">
 <table class="tabela cartoes-no-celular">
-  <thead><tr><th>Data</th><th>Turno</th><th>Paciente</th><th>Colaborador</th><th class="num">Valor</th><th>Situação</th><?php if ($verTudo): ?><th>Lançado por</th><?php endif; ?><th class="nao-imprimir"></th></tr></thead>
+  <thead><tr><th>Mês</th><th>Paciente</th><th>Colaborador</th><th class="num">Qtd.</th><th class="num">Unitário</th><th class="num">Total</th><th>Situação</th><?php if ($verTudo): ?><th>Lançado por</th><?php endif; ?><th class="nao-imprimir"></th></tr></thead>
   <tbody>
   <?php foreach ($linhas as $l): $fora = fora_do_padrao($l); [$cl, $tx] = situacao($l); ?>
     <tr>
-      <td data-rotulo="Data"><?= data_br($l['data']) ?></td>
-      <td data-rotulo="Turno"><?= turno_icone($l['turno']) ?> <?= e(turno_nome($l['turno']) . horas_extra($l)) ?></td>
+      <td data-rotulo="Mês" title="Lançado em <?= e(data_hora_br($l['criado_em'])) ?>"><?= e(mes_ref($l['data'])) ?></td>
       <td data-rotulo="Paciente"><?= e($l['paciente']) ?></td>
       <td data-rotulo="Colaborador"><?= e($l['colaborador']) ?></td>
-      <td data-rotulo="Valor" class="num <?= $fora ? 'fora-padrao' : '' ?>" <?= $fora ? 'title="Diferente do valor padrão (' . dinheiro($l['valor_padrao']) . ')"' : '' ?>><?= dinheiro($l['valor']) ?></td>
+      <td data-rotulo="Qtd." class="num"><?= qtd_plantoes($l) ?></td>
+      <td data-rotulo="Unitário" class="num"><?= dinheiro(valor_unitario($l)) ?></td>
+      <td data-rotulo="Total" class="num <?= $fora ? 'fora-padrao' : '' ?>" <?= $fora ? 'title="Diferente do valor padrão (' . dinheiro($l['valor_padrao']) . ')"' : '' ?>><?= dinheiro($l['valor']) ?></td>
       <td data-rotulo="Situação">
         <?php if ($podePagar && !$l['adiantado_por']): ?>
           <form method="post" class="em-linha"><?= csrf() ?><input type="hidden" name="voltar" value="<?= e($voltar) ?>">
@@ -93,7 +94,7 @@ cabecalho($verTudo ? 'Lançamentos' : 'Meus lançamentos');
       <td class="nao-imprimir"><?php if (pode_editar_plantao($l)): ?><a href="<?= url('plantao', ['id' => $l['id']]) ?>">Editar</a><?php endif; ?></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$linhas): ?><tr><td colspan="8" class="vazio">Nenhum lançamento no período.</td></tr><?php endif; ?>
+  <?php if (!$linhas): ?><tr><td colspan="9" class="vazio">Nenhum lançamento no período.</td></tr><?php endif; ?>
   </tbody>
 </table>
 </div>

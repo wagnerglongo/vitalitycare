@@ -22,26 +22,26 @@ cabecalho('Controle mensal');
   <b>CONTROLE · <?= e(nome_aba_mes($ano, $mes)) ?> DE <?= $ano ?></b>
   <span>Total geral <?= dinheiro($geral) ?></span>
 </div>
-<p class="legenda"><i class="amostra fora-padrao"></i> Valor diferente do padrão do paciente na data do plantão · D diurno · N noturno · MD meio diurno · MN meio noturno</p>
+<p class="legenda"><i class="amostra fora-padrao"></i> Valor unitário diferente do valor do paciente na época do lançamento</p>
 
 <div class="blocos">
 <?php foreach ($blocos as $b): ?>
   <section class="bloco">
-    <div class="bloco-valor"><span>Valor Plantão 12h</span><b><?= dinheiro($b['valor_plantao']) ?><?php if (valor_padrao_turno($b, 'N') != valor_padrao_turno($b, 'D')): ?> · N <?= dinheiro(valor_padrao_turno($b, 'N')) ?><?php endif; ?></b></div>
+    <div class="bloco-valor"><span>Valor do plantão</span><b><?= dinheiro($b['valor_plantao']) ?></b></div>
     <h2><?= e($b['nome']) ?></h2>
     <table>
-      <thead><tr><th>Data</th><th>Colaborador</th><th class="num">Valor</th></tr></thead>
+      <thead><tr><th>Colaborador</th><th class="num">Qtd.</th><th class="num">Total</th></tr></thead>
       <tbody>
       <?php foreach ($b['linhas'] as $l): $fora = fora_do_padrao($l); ?>
-        <tr title="<?= e(turno_nome($l['turno'])) ?> · lançado por <?= e($l['criado_nome'] ?? '—') ?>">
-          <td><a href="<?= url('plantao', ['id' => $l['id']]) ?>"><?= date('d/m', strtotime($l['data'])) ?> <?= e($l['turno'] . str_replace(' · ', ' ', horas_extra($l))) ?></a></td>
-          <td><?= e($l['colaborador']) ?></td>
+        <tr title="Lançado por <?= e($l['criado_nome'] ?? '—') ?> em <?= e(data_hora_br($l['criado_em'])) ?>">
+          <td><a href="<?= url('plantao', ['id' => $l['id']]) ?>"><?= e($l['colaborador']) ?></a></td>
+          <td class="num" title="<?= e(qtd_x_valor($l)) ?>"><?= qtd_plantoes($l) ?></td>
           <td class="num <?= $fora ? 'fora-padrao' : '' ?>"><?= dinheiro($l['valor']) ?></td>
         </tr>
       <?php endforeach; ?>
       <?php if (!$b['linhas']): ?><tr><td colspan="3" class="vazio">Sem plantões no mês</td></tr><?php endif; ?>
       </tbody>
-      <tfoot><tr><td colspan="2">Total</td><td class="num"><?= dinheiro($b['total']) ?></td></tr></tfoot>
+      <tfoot><tr><td colspan="2">Total · <?= array_sum(array_map('qtd_plantoes', $b['linhas'])) ?> plantão(ões)</td><td class="num"><?= dinheiro($b['total']) ?></td></tr></tfoot>
     </table>
   </section>
 <?php endforeach; ?>

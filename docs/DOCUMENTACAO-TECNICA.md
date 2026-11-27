@@ -89,7 +89,7 @@ Para criar um perfil novo, inclua-o em `PERFIS` e defina suas áreas em `PERMISS
 
 ## 6. Banco de dados
 
-Criado e atualizado por `app/schema.php`. A versão atual fica na tabela `sistema` (chave `versao`, valor atual `5`).
+Criado e atualizado por `app/schema.php`. A versão atual fica na tabela `sistema` (chave `versao`, valor atual `7`).
 
 | Tabela | Conteúdo | Campos principais |
 | --- | --- | --- |
@@ -97,13 +97,13 @@ Criado e atualizado por `app/schema.php`. A versão atual fica na tabela `sistem
 | `usuarios` | Quem acessa o sistema | `nome`, `email` (único), `senha_hash`, `perfil`, `ativo`, dados bancários/Pix |
 | `colaboradores` | Quem faz os plantões (sem login) | `nome`, `pix`, `banco`, `agencia`, `conta`, `observacao`, `ativo` |
 | `pacientes` | Pacientes atendidos | `nome`, `valor_plantao` (diurno), `valor_noturno`, `valor_meio_diurno`, `valor_meio_noturno` (vazio = regra), `horas_padrao` (duração do plantão, padrão 12h), `observacao`, `ativo` |
-| `plantoes` | Cada plantão lançado | `paciente_id`, `colaborador_id`, `data`, `turno`, `horas`, `valor`, `valor_padrao`, `pago`/`pago_em`/`pago_por`, `adiantado_por`, `ressarcido`/`ressarcido_em`/`ressarcido_por`, `criado_por`/`criado_em`, `editado_por`/`editado_em` |
+| `plantoes` | Cada lançamento | `paciente_id`, `colaborador_id`, `data` (mês de referência), `quantidade`, `valor_unitario`, `valor` (total), `valor`, `valor_padrao`, `pago`/`pago_em`/`pago_por`, `adiantado_por`, `ressarcido`/`ressarcido_em`/`ressarcido_por`, `criado_por`/`criado_em`, `editado_por`/`editado_em` |
 | `tentativas_login` | Tentativas de login erradas (trava por IP/e-mail) | `ip`, `email`, `criado_em` |
 | `auditoria` | Histórico de ações | `usuario_id`, `acao`, `entidade`, `entidade_id`, `descricao`, `ip`, `criado_em` |
 
 Observações:
 
-- **Turnos** (`plantoes.turno`): `D` Diurno, `N` Noturno, `MD` Meio diurno e `MN` Meio noturno. Cada paciente pode ter um valor padrão por turno; turno sem valor segue a regra de `valor_padrao_turno()`: noturno = diurno, meio diurno = metade do diurno, meio noturno = metade do noturno.
+- **Lançamento (VitalityCare):** cada lançamento tem quantidade de plantões × valor unitário = `valor` (total). Não há dia nem turno: `data` guarda o mês de referência (no mês atual, a data do lançamento; em mês anterior, o último dia daquele mês). `valor_padrao` = valor do paciente × quantidade, usado para destacar valores diferentes. As colunas `turno`, `horas` e os valores por turno do paciente ficam no banco, mas não são usados.
 - **`valor_padrao`** guarda o valor do paciente no momento do lançamento. Assim, mudar o valor do paciente não altera nem marca como fora do padrão os plantões antigos.
 - **Ressarcimento**: quando um usuário paga o colaborador do próprio bolso, o plantão fica `pago = 1` com `adiantado_por` = id do usuário, e entra na lista de ressarcimentos até `ressarcido = 1`.
 - **Campos criptografados** (lista em `CAMPOS_CIFRADOS`, `app/seguranca.php`): `pix`, `agencia`, `conta` e `observacao`. São gravados com `cifrar()` e lidos já descriptografados: a conexão usa a classe `StatementSeguro`, que abre automaticamente qualquer valor com o prefixo `enc:v1:`. Ao criar um campo sensível novo, grave com `cifrar()` e inclua-o em `CAMPOS_CIFRADOS`. Não use esses campos em `WHERE`, `ORDER BY` ou `GROUP BY`.

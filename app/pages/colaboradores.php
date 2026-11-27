@@ -52,7 +52,7 @@ if (eh_post()) {
     $editando = $dados + ['id' => $cid, 'ativo' => $ativo];
 }
 
-$lista = q('SELECT co.*, (SELECT COUNT(*) FROM plantoes pl WHERE pl.colaborador_id = co.id) AS qtd,
+$lista = q('SELECT co.*, (SELECT COALESCE(SUM(pl.quantidade), 0) FROM plantoes pl WHERE pl.colaborador_id = co.id) AS qtd,
     (SELECT COALESCE(SUM(valor), 0) FROM plantoes pl WHERE pl.colaborador_id = co.id AND pl.pago = 0) AS a_pagar
     FROM colaboradores co ORDER BY co.ativo DESC, co.nome')->fetchAll();
 $bancos = q("SELECT DISTINCT banco FROM colaboradores WHERE banco IS NOT NULL AND banco <> '' ORDER BY banco")->fetchAll(PDO::FETCH_COLUMN);

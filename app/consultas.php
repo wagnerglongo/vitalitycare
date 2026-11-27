@@ -42,7 +42,7 @@ function buscar_plantoes(array $f): array
     } elseif ($f['status'] === 'ressarcir') {
         $sql .= ' AND pl.adiantado_por IS NOT NULL AND pl.ressarcido = 0';
     }
-    return q($sql . ' ORDER BY pl.data DESC, pl.turno, pl.id DESC', $par)->fetchAll();
+    return q($sql . ' ORDER BY pl.data DESC, pl.id DESC', $par)->fetchAll();
 }
 
 /** Plantões de um mês agrupados por paciente, no formato da planilha de controle. */
@@ -52,7 +52,7 @@ function controle_do_mes(string $ini, string $fim): array
     foreach (q('SELECT id, nome, valor_plantao, valor_noturno, valor_meio_diurno, valor_meio_noturno, horas_padrao FROM pacientes WHERE ativo = 1 ORDER BY nome')->fetchAll() as $pa) {
         $blocos[$pa['id']] = $pa + ['linhas' => [], 'total' => 0.0];
     }
-    foreach (q(SQL_PLANTOES . ' WHERE pl.data BETWEEN ? AND ? ORDER BY pl.data, pl.turno, pl.id', [$ini, $fim])->fetchAll() as $l) {
+    foreach (q(SQL_PLANTOES . ' WHERE pl.data BETWEEN ? AND ? ORDER BY co.nome, pl.id', [$ini, $fim])->fetchAll() as $l) {
         $pid = $l['paciente_id'];
         if (!isset($blocos[$pid])) { // paciente inativo com plantões no mês
             $pa = q('SELECT id, nome, valor_plantao, valor_noturno, valor_meio_diurno, valor_meio_noturno, horas_padrao FROM pacientes WHERE id = ?', [$pid])->fetch();
@@ -100,6 +100,6 @@ function pode_editar_plantao(array $l): bool
 
 function descrever_plantao(array $l): string
 {
-    return sprintf('%s · %s · %s %s%s · %s', $l['paciente'] ?? '', $l['colaborador'] ?? '',
-        date('d/m/Y', strtotime($l['data'])), $l['turno'], horas_extra($l), dinheiro($l['valor']));
+    return sprintf('%s · %s · %s · %s = %s', $l['paciente'] ?? '', $l['colaborador'] ?? '',
+        mes_ref($l['data']), qtd_x_valor($l), dinheiro($l['valor']));
 }

@@ -11,9 +11,9 @@ if ($acao === 'exportar' && eh_post()) {
     auditar('exportou', 'sistema', null, 'Baixou a cópia completa dos dados (Excel)');
     $x = new Xlsx();
     $abas = [
-        'Pacientes' => 'SELECT id, nome, valor_plantao AS valor_diurno, valor_noturno, valor_meio_diurno, valor_meio_noturno, horas_padrao, observacao, ativo, criado_em FROM pacientes ORDER BY nome',
+        'Pacientes' => 'SELECT id, nome, valor_plantao, observacao, ativo, criado_em FROM pacientes ORDER BY nome',
         'Colaboradores' => 'SELECT id, nome, pix, banco, agencia, conta, tipo_conta, observacao, ativo, criado_em FROM colaboradores ORDER BY nome',
-        'Plantões' => 'SELECT pl.id, pl.data, pl.turno, pl.horas, pa.nome AS paciente, co.nome AS colaborador, pl.valor, pl.valor_padrao, pl.observacao,
+        'Plantões' => 'SELECT pl.id, pl.data AS mes_referencia, pa.nome AS paciente, co.nome AS colaborador, pl.quantidade, pl.valor_unitario, pl.valor AS total, pl.valor_padrao, pl.observacao,
             pl.pago, pl.pago_em, pg.nome AS pago_por, ad.nome AS adiantado_por, pl.ressarcido, pl.ressarcido_em, cr.nome AS lancado_por, pl.criado_em
             FROM plantoes pl JOIN pacientes pa ON pa.id = pl.paciente_id JOIN colaboradores co ON co.id = pl.colaborador_id
             LEFT JOIN usuarios pg ON pg.id = pl.pago_por LEFT JOIN usuarios ad ON ad.id = pl.adiantado_por LEFT JOIN usuarios cr ON cr.id = pl.criado_por

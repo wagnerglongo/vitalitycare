@@ -10,8 +10,9 @@ declare(strict_types=1);
  * Versão 4: valor padrão do paciente por turno (noturno, meio diurno e meio noturno).
  * Versão 5: horas do plantão (padrão no paciente, ex.: 6h, 12h ou 18h, e exceção no lançamento).
  * Versão 6: tipo de conta do colaborador (corrente ou poupança).
+ * Versão 7 (VitalityCare): lançamento por quantidade de plantões x valor unitário, sem data e sem turno.
  */
-const VERSAO_BANCO = 6;
+const VERSAO_BANCO = 7;
 
 function tabela_tem_coluna(string $tabela, string $coluna): bool
 {
@@ -59,6 +60,11 @@ function garantir_banco(): void
     }
     if ($versaoAntes > 0 && $versaoAntes < 6) {
         adicionar_coluna_se_faltar('colaboradores', 'tipo_conta', 'VARCHAR(10) NULL');
+    }
+    if ($versaoAntes > 0 && $versaoAntes < 7) {
+        adicionar_coluna_se_faltar('plantoes', 'quantidade', 'INT NOT NULL DEFAULT 1');
+        adicionar_coluna_se_faltar('plantoes', 'valor_unitario', 'DECIMAL(10,2) NULL');
+        db()->exec('UPDATE plantoes SET valor_unitario = valor WHERE valor_unitario IS NULL');
     }
     cifrar_campos_existentes();
     foreach ([
@@ -131,6 +137,8 @@ function criar_tabelas(): void
         data DATE NOT NULL,
         turno VARCHAR(2) NOT NULL,
         horas TINYINT NULL,
+        quantidade INT NOT NULL DEFAULT 1,
+        valor_unitario DECIMAL(10,2) NULL,
         valor DECIMAL(10,2) NOT NULL,
         valor_padrao DECIMAL(10,2) NOT NULL DEFAULT 0,
         observacao TEXT NULL,

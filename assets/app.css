@@ -259,3 +259,11 @@ body.publico{background:linear-gradient(160deg,#0d2f2c,#0f766e 70%,#14b8a6);min-
 .tipo-conta{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px}
 .tipo-conta legend{font-weight:600;padding:0;margin-bottom:4px}
 .tipo-conta .dica{flex-basis:100%}
+
+/* VitalityCare: quantidade x valor unitário */
+.qtd-valor{align-items:end}
+.contador{display:flex;gap:6px;align-items:stretch}
+.contador input{text-align:center;font-weight:700;font-size:1.1rem;min-width:0}
+.contador .btn{min-width:44px;font-size:1.3rem;padding:0 10px}
+.total-plantao{margin:6px 0 4px;font-size:1.05rem;background:var(--cor-clara);padding:10px 12px;border-radius:10px;display:flex;justify-content:space-between}
+.total-plantao b{font-size:1.25rem;color:var(--cor-escura)}

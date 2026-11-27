@@ -104,7 +104,7 @@ if ($aba === 'colaboradores'):
 
     [$w, $par] = $montar(true, false);
     $colabs = [];
-    foreach (q($sqlBase . $w . ' ORDER BY co.nome, pl.data, pl.turno', $par)->fetchAll() as $l) {
+    foreach (q($sqlBase . $w . ' ORDER BY co.nome, pl.data, pl.id', $par)->fetchAll() as $l) {
         $c = &$colabs[$l['colaborador_id']];
         $c ??= ['nome' => $l['colaborador'], 'pix' => $l['pix'], 'banco' => $l['banco'], 'agencia' => $l['agencia'], 'conta' => $l['conta'],
                 'tipo_conta' => $l['tipo_conta'], 'obs' => $l['colab_obs'],
@@ -163,7 +163,7 @@ if ($aba === 'colaboradores'):
   </label>
   <label>Data do
     <select name="base">
-      <option value="plantao">Plantão</option>
+      <option value="plantao">Mês de referência</option>
       <option value="lancamento" <?= $f['base'] === 'lancamento' ? 'selected' : '' ?>>Lançamento</option>
     </select>
   </label>
@@ -216,16 +216,16 @@ if ($aba === 'colaboradores'):
             <input type="hidden" name="ids" value="<?= implode(',', $c['ids']) ?>">
             <input type="hidden" name="ref" value="<?= (int) $cid ?>"><input type="hidden" name="nome" value="<?= e($c['nome']) ?>">
             <input type="hidden" name="voltar" value="<?= e($voltar) ?>">
-            <button class="btn primario" name="pagar" value="1" data-confirmar="Marcar <?= count($c['ids']) ?> plantão(ões) de <?= e($c['nome']) ?> como pago(s), total <?= dinheiro($c['pendente']) ?>?">Marcar <?= count($c['ids']) ?> como pago</button>
+            <button class="btn primario" name="pagar" value="1" data-confirmar="Marcar <?= count($c['ids']) ?> lançamento(s) de <?= e($c['nome']) ?> como pago(s), total <?= dinheiro($c['pendente']) ?>?">Marcar como pago</button>
           </form>
         <?php else: ?><span class="selo pago">Nada a pagar</span><?php endif; ?>
       </div>
     </header>
     <details>
-      <summary><?= count($c['linhas']) ?> plantão(ões)</summary>
+      <summary><?= array_sum(array_map('qtd_plantoes', $c['linhas'])) ?> plantão(ões) em <?= count($c['linhas']) ?> lançamento(s)</summary>
       <table class="tabela compacta">
         <?php foreach ($c['linhas'] as $l): [$cl, $tx] = situacao($l); ?>
-          <tr><td><a href="<?= url('plantao', ['id' => $l['id']]) ?>"><?= date('d/m', strtotime($l['data'])) ?> <?= e($l['turno'] . str_replace(' · ', ' ', horas_extra($l))) ?></a></td><td><?= e($l['paciente']) ?><?php if (!empty($l['paciente_obs'])): ?><small class="obs">📝 <?= e($l['paciente_obs']) ?></small><?php endif; ?></td><td class="num"><?= dinheiro($l['valor']) ?></td>
+          <tr><td><a href="<?= url('plantao', ['id' => $l['id']]) ?>"><?= e(mes_ref($l['data'])) ?> · <?= e(qtd_x_valor($l)) ?></a></td><td><?= e($l['paciente']) ?><?php if (!empty($l['paciente_obs'])): ?><small class="obs">📝 <?= e($l['paciente_obs']) ?></small><?php endif; ?></td><td class="num"><?= dinheiro($l['valor']) ?></td>
           <td><span class="selo <?= $cl ?>"><?= e($tx) ?></span></td></tr>
         <?php endforeach; ?>
       </table>
@@ -290,10 +290,10 @@ if ($aba === 'colaboradores'):
       </div>
     </header>
     <details>
-      <summary><?= count($c['linhas']) ?> plantão(ões) pagos por <?= e(explode(' ', $c['nome'])[0]) ?></summary>
+      <summary><?= array_sum(array_map('qtd_plantoes', $c['linhas'])) ?> plantão(ões) pagos por <?= e(explode(' ', $c['nome'])[0]) ?></summary>
       <table class="tabela compacta">
         <?php foreach ($c['linhas'] as $l): ?>
-          <tr><td><a href="<?= url('plantao', ['id' => $l['id']]) ?>"><?= date('d/m', strtotime($l['data'])) ?> <?= e($l['turno'] . str_replace(' · ', ' ', horas_extra($l))) ?></a></td><td><?= e($l['paciente']) ?><small class="obs">para <?= e($l['colaborador']) ?></small><?php if (!empty($l['paciente_obs'])): ?><small class="obs">📝 <?= e($l['paciente_obs']) ?></small><?php endif; ?></td><td class="num"><?= dinheiro($l['valor']) ?></td>
+          <tr><td><a href="<?= url('plantao', ['id' => $l['id']]) ?>"><?= e(mes_ref($l['data'])) ?> · <?= e(qtd_x_valor($l)) ?></a></td><td><?= e($l['paciente']) ?><small class="obs">para <?= e($l['colaborador']) ?></small><?php if (!empty($l['paciente_obs'])): ?><small class="obs">📝 <?= e($l['paciente_obs']) ?></small><?php endif; ?></td><td class="num"><?= dinheiro($l['valor']) ?></td>
           <td><span class="selo <?= $l['ressarcido'] ? 'pago' : 'adiantado' ?>"><?= $l['ressarcido'] ? 'Ressarcido' : 'A ressarcir' ?></span></td></tr>
         <?php endforeach; ?>
       </table>

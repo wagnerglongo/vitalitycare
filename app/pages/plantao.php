@@ -1,5 +1,5 @@
 <?php
-// Lançar (um ou vários dias de uma vez) ou editar um plantão
+// Lançar ou editar plantões: paciente, colaborador, mês de referência, quantidade x valor unitário = total
 exigir('plantao');
 $u = usuario();
 $eu = (int) $u['id'];
@@ -7,10 +7,8 @@ $podePagar = pode('pagamentos');
 $hoje = date('Y-m-d');
 
 $id = (int) ($_GET['id'] ?? 0);
-$pl = ['paciente_id' => '', 'colaborador_id' => '', 'data' => $hoje, 'turno' => 'D', 'horas' => null, 'valor' => '', 'observacao' => '',
+$pl = ['paciente_id' => '', 'colaborador_id' => '', 'data' => $hoje, 'quantidade' => 1, 'valor_unitario' => '', 'valor' => '', 'observacao' => '',
        'pago' => 0, 'pago_em' => null, 'pago_por' => null, 'adiantado_por' => null, 'ressarcido' => 0];
-$datasSel = [$hoje];
-$dataExtra = '';
 $original = null;
 $rotulosPg = ['' => 'pendente', 'eu' => 'pago pelo usuário (aguarda ressarcimento)', 'empresa' => 'pago', 'manter' => 'pago por outro usuário'];
 
@@ -69,11 +67,17 @@ if (eh_post()) {
         }
     }
 
-    $pl['turno'] = array_key_exists($_POST['turno'] ?? '', TURNOS) ? $_POST['turno'] : 'D';
-    // duração: normal do turno (12h ou 6h no meio plantão), ou outra escolhida no lançamento (casos raros)
-    $h = (int) ($_POST['horas'] ?? 0);
-    $pl['horas'] = $h >= 1 && $h <= 24 ? $h : horas_padrao($pl['turno']);
-    $pl['valor'] = para_valor($_POST['valor'] ?? '');
+    // mês de referência: no mês atual guarda a data do lançamento; em mês anterior, o último dia daquele mês
+    $meses = meses_lancamento($original ? substr($original['data'], 0, 7) : null);
+    $mesRef = array_key_exists($_POST['mes'] ?? '', $meses) ? $_POST['mes'] : date('Y-m');
+    if ($original && substr($original['data'], 0, 7) === $mesRef) {
+        $pl['data'] = $original['data'];
+    } else {
+        $pl['data'] = $mesRef === date('Y-m') ? $hoje : date('Y-m-t', strtotime("$mesRef-01"));
+    }
+    $pl['quantidade'] = (int) ($_POST['quantidade'] ?? 1);
+    $pl['valor_unitario'] = para_valor($_POST['valor_unitario'] ?? '');
+    $pl['valor'] = round($pl['quantidade'] * $pl['valor_unitario'], 2);
     $pl['observacao'] = trim($_POST['observacao'] ?? '');
     $pagamento = (string) ($_POST['pagamento'] ?? '');
     if (!in_array($pagamento, ['', 'eu', 'empresa', 'manter'], true) || ($pagamento === 'empresa' && !$podePagar)
@@ -81,32 +85,14 @@ if (eh_post()) {
         $pagamento = $original ? $pagamentoAtual($original) : '';
     }
 
-    if ($id) {
-        $datas = [(string) ($_POST['data'] ?? '')];
-        $pl['data'] = $datas[0];
-    } else {
-        $dataExtra = (string) ($_POST['data_extra'] ?? '');
-        $datasSel = array_map('strval', (array) ($_POST['datas'] ?? []));
-        $datas = array_values(array_unique(array_filter([...$datasSel, $dataExtra])));
-        sort($datas);
-    }
-
     if (!$erro && empty($novos['paciente']) && !q('SELECT 1 FROM pacientes WHERE id = ?', [$pl['paciente_id']])->fetch()) {
         $erro = 'Escolha o paciente.';
     } elseif (!$erro && empty($novos['colaborador']) && !q('SELECT 1 FROM colaboradores WHERE id = ?', [$pl['colaborador_id']])->fetch()) {
         $erro = 'Escolha o colaborador que fez o plantão.';
-    } elseif (!$erro && !$datas) {
-        $erro = 'Escolha pelo menos um dia.';
-    } elseif (!$erro && array_filter($datas, fn($d) => !data_valida($d) || $d > $hoje)) {
-        $erro = 'Há uma data inválida ou no futuro.';
-    } elseif (!$erro && $pl['valor'] <= 0) {
-        $erro = 'Informe o valor do plantão.';
-    }
-
-    $existe = fn(string $d) => !$novos && (bool) q('SELECT 1 FROM plantoes WHERE paciente_id = ? AND colaborador_id = ? AND data = ? AND turno = ? AND id <> ?',
-        [$pl['paciente_id'], $pl['colaborador_id'], $d, $pl['turno'], $id])->fetch();
-    if (!$erro && $id && $existe($datas[0])) {
-        $erro = 'Este plantão já foi lançado (mesmo paciente, colaborador, data e turno).';
+    } elseif (!$erro && ($pl['quantidade'] < 1 || $pl['quantidade'] > 500)) {
+        $erro = 'Informe a quantidade de plantões (de 1 a 500).';
+    } elseif (!$erro && $pl['valor_unitario'] <= 0) {
+        $erro = 'Informe o valor unitário do plantão.';
     }
 
     if ($erro) {
@@ -114,11 +100,10 @@ if (eh_post()) {
     } else {
         $agora = date('Y-m-d H:i:s');
         if (!empty($novos['paciente'])) {
-            // o valor informado (convertido para 12h) vira o valor padrão do paciente
-            $padrao12h = round($pl['valor'] / turno_fator($pl['turno']), 2);
-            q('INSERT INTO pacientes (nome, valor_plantao, ativo, criado_em) VALUES (?,?,1,?)', [$novos['paciente'], $padrao12h, $agora]);
+            // o valor unitário informado vira o valor padrão do paciente
+            q('INSERT INTO pacientes (nome, valor_plantao, ativo, criado_em) VALUES (?,?,1,?)', [$novos['paciente'], $pl['valor_unitario'], $agora]);
             $pl['paciente_id'] = (int) db()->lastInsertId();
-            auditar('criou', 'paciente', $pl['paciente_id'], "Cadastrou o paciente {$novos['paciente']} no lançamento (plantão 12h " . dinheiro($padrao12h) . ')');
+            auditar('criou', 'paciente', $pl['paciente_id'], "Cadastrou o paciente {$novos['paciente']} no lançamento (plantão " . dinheiro($pl['valor_unitario']) . ')');
             aviso("Paciente \"{$novos['paciente']}\" cadastrado.");
         }
         if (!empty($novos['colaborador'])) {
@@ -131,7 +116,8 @@ if (eh_post()) {
 
         $paciente = q('SELECT * FROM pacientes WHERE id = ?', [$pl['paciente_id']])->fetch();
         $colaborador = (string) q('SELECT nome FROM colaboradores WHERE id = ?', [$pl['colaborador_id']])->fetchColumn();
-        $padrao = valor_padrao_plantao($paciente, $pl['turno'], $pl['horas']);
+        // valor padrão do lançamento = valor do plantão do paciente x quantidade (para destacar valores diferentes)
+        $padrao = round((float) $paciente['valor_plantao'] * $pl['quantidade'], 2);
         $obs = $pl['observacao'] ?: null;
 
         // Campos de pagamento conforme a escolha: pago, pago_em, pago_por, adiantado_por, ressarcido, ressarcido_em, ressarcido_por
@@ -145,20 +131,21 @@ if (eh_post()) {
         };
 
         if ($id) {
-            // o valor padrão muda só se trocar paciente, turno ou duração
-            $padraoFinal = (int) $original['paciente_id'] === (int) $pl['paciente_id'] && $original['turno'] === $pl['turno']
-                && (int) $original['horas'] === (int) $pl['horas'] ? $original['valor_padrao'] : $padrao;
-            q('UPDATE plantoes SET paciente_id=?, colaborador_id=?, data=?, turno=?, horas=?, valor=?, valor_padrao=?, observacao=?,
+            // o valor padrão (unitário da época) só muda se trocar o paciente
+            $unitPadrao = (int) $original['paciente_id'] === (int) $pl['paciente_id'] && (float) $original['valor_padrao'] > 0
+                ? (float) $original['valor_padrao'] / qtd_plantoes($original) : (float) $paciente['valor_plantao'];
+            $padraoFinal = round($unitPadrao * $pl['quantidade'], 2);
+            q('UPDATE plantoes SET paciente_id=?, colaborador_id=?, data=?, quantidade=?, valor_unitario=?, valor=?, valor_padrao=?, observacao=?,
                 pago=?, pago_em=?, pago_por=?, adiantado_por=?, ressarcido=?, ressarcido_em=?, ressarcido_por=?, editado_por=?, editado_em=? WHERE id=?',
-                [$pl['paciente_id'], $pl['colaborador_id'], $datas[0], $pl['turno'], $pl['horas'], $pl['valor'], $padraoFinal, cifrar($obs), ...$pg, ...[$eu, $agora, $id]]);
+                [$pl['paciente_id'], $pl['colaborador_id'], $pl['data'], $pl['quantidade'], $pl['valor_unitario'], $pl['valor'], $padraoFinal, cifrar($obs), ...$pg, ...[$eu, $agora, $id]]);
             $mudou = [];
             $comparar = [
                 'paciente' => [$original['paciente'], $paciente['nome']],
                 'colaborador' => [$original['colaborador'], $colaborador],
-                'data' => [data_br($original['data']), data_br($datas[0])],
-                'turno' => [turno_nome($original['turno']), turno_nome($pl['turno'])],
-                'duração' => [horas_plantao($original) . 'h', horas_plantao($pl) . 'h'],
-                'valor' => [dinheiro($original['valor']), dinheiro($pl['valor'])],
+                'mês' => [mes_ref($original['data']), mes_ref($pl['data'])],
+                'quantidade' => [(string) qtd_plantoes($original), (string) $pl['quantidade']],
+                'valor unitário' => [dinheiro(valor_unitario($original)), dinheiro($pl['valor_unitario'])],
+                'total' => [dinheiro($original['valor']), dinheiro($pl['valor'])],
                 // a auditoria não guarda o texto da observação (ele fica só criptografado no plantão)
                 'observação' => (string) $original['observacao'] === (string) $obs ? ['', ''] : ['anterior', 'alterada'],
                 'pagamento' => [$rotulosPg[$pagamentoAtual($original)], $rotulosPg[$pagamento]],
@@ -173,38 +160,27 @@ if (eh_post()) {
             redirecionar('plantoes');
         }
 
-        $feitos = $repetidos = [];
-        foreach ($datas as $d) {
-            if ($existe($d)) {
-                $repetidos[] = date('d/m', strtotime($d));
-                continue;
-            }
-            q('INSERT INTO plantoes (paciente_id, colaborador_id, data, turno, horas, valor, valor_padrao, observacao,
-                pago, pago_em, pago_por, adiantado_por, ressarcido, ressarcido_em, ressarcido_por, criado_por, criado_em)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                [$pl['paciente_id'], $pl['colaborador_id'], $d, $pl['turno'], $pl['horas'], $pl['valor'], $padrao, cifrar($obs), ...$pg, ...[$eu, $agora]]);
-            $novoId = (int) db()->lastInsertId();
-            auditar('lançou', 'plantao', $novoId, sprintf('Lançou %s · %s · %s %s · %s (%s)', $paciente['nome'], $colaborador,
-                date('d/m/Y', strtotime($d)), $pl['turno'], dinheiro($pl['valor']), $rotulosPg[$pagamento]));
-            $feitos[] = date('d/m', strtotime($d));
-        }
-        if ($feitos) {
-            aviso((count($feitos) === 1 ? 'Plantão lançado' : count($feitos) . ' plantões lançados') . ' com sucesso: ' . implode(', ', $feitos) . '.');
-        }
-        if ($repetidos) {
-            aviso('Já estava lançado e foi ignorado: ' . implode(', ', $repetidos) . '.', 'erro');
-        }
+        q('INSERT INTO plantoes (paciente_id, colaborador_id, data, turno, quantidade, valor_unitario, valor, valor_padrao, observacao,
+            pago, pago_em, pago_por, adiantado_por, ressarcido, ressarcido_em, ressarcido_por, criado_por, criado_em)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            [$pl['paciente_id'], $pl['colaborador_id'], $pl['data'], 'D', $pl['quantidade'], $pl['valor_unitario'], $pl['valor'], $padrao, cifrar($obs), ...$pg, ...[$eu, $agora]]);
+        $novoId = (int) db()->lastInsertId();
+        auditar('lançou', 'plantao', $novoId, sprintf('Lançou %s · %s · %s · %d × %s = %s (%s)', $paciente['nome'], $colaborador,
+            mes_ref($pl['data']), $pl['quantidade'], dinheiro($pl['valor_unitario']), dinheiro($pl['valor']), $rotulosPg[$pagamento]));
+        aviso(sprintf('Lançado: %d plantão(ões) de %s, total %s.', $pl['quantidade'], $paciente['nome'], dinheiro($pl['valor'])));
         redirecionar('plantao');
     }
 }
 
-$pacientes = q('SELECT id, nome, valor_plantao, valor_noturno, valor_meio_diurno, valor_meio_noturno, horas_padrao FROM pacientes WHERE ativo = 1 OR id = ? ORDER BY nome', [(int) $pl['paciente_id']])->fetchAll();
+$pacientes = q('SELECT id, nome, valor_plantao FROM pacientes WHERE ativo = 1 OR id = ? ORDER BY nome', [(int) $pl['paciente_id']])->fetchAll();
 $colabs = q('SELECT id, nome, banco FROM colaboradores WHERE ativo = 1 OR id = ? ORDER BY nome', [(int) $pl['colaborador_id']])->fetchAll();
 $recentes = $id ? [] : q(SQL_PLANTOES . ' WHERE pl.criado_por = ? ORDER BY pl.criado_em DESC, pl.id DESC LIMIT 5', [$eu])->fetchAll();
 $historico = $id ? q('SELECT a.*, u.nome AS usuario FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario_id
     WHERE a.entidade = ? AND a.entidade_id = ? ORDER BY a.id DESC', ['plantao', $id])->fetchAll() : [];
 
-$semana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+$meses = meses_lancamento($original ? substr($original['data'], 0, 7) : null);
+$mesSel = substr((string) $pl['data'], 0, 7);
+$unitario = $pl['valor_unitario'] !== '' && $pl['valor_unitario'] !== null ? (float) $pl['valor_unitario'] : ($original ? valor_unitario($original) : 0.0);
 
 /** Campo de busca + resultados + "novo", usado para paciente e colaborador. */
 function seletor_busca(string $campo, string $titulo, string $placeholder, array $itens, $selecionado, array $extrasNovo, bool $confirmar): void
@@ -215,7 +191,7 @@ function seletor_busca(string $campo, string $titulo, string $placeholder, array
     <input type="search" class="busca largura-total" placeholder="🔍 <?= e($placeholder) ?>" autocomplete="off" aria-label="<?= e($placeholder) ?>">
     <?php foreach ($itens as $it): $marcado = (string) $selecionado === (string) $it['id']; ?>
       <label data-nome="<?= e(mb_strtolower($it['nome'])) ?>" class="extra" <?= $marcado ? '' : 'hidden' ?>>
-        <input type="radio" name="<?= $campo ?>_id" value="<?= $it['id'] ?>" <?php if (isset($it['valor_plantao'])) { foreach (array_keys(TURNOS) as $t) { echo ' data-valor-' . strtolower($t) . '="' . number_format(valor_padrao_turno($it, $t), 2, '.', '') . '"'; } } ?> <?= $marcado ? 'checked' : '' ?> required>
+        <input type="radio" name="<?= $campo ?>_id" value="<?= $it['id'] ?>" <?= isset($it['valor_plantao']) ? 'data-valor="' . number_format((float) $it['valor_plantao'], 2, '.', '') . '"' : '' ?> <?= $marcado ? 'checked' : '' ?> required>
         <span><?= e($it['nome']) ?><?php if (!empty($it['banco'])): ?><small><?= e($it['banco']) ?></small><?php endif; ?></span>
       </label>
     <?php endforeach; ?>
@@ -249,54 +225,27 @@ cabecalho($id ? 'Editar plantão' : 'Lançar plantão');
   <?php seletor_busca('colaborador', '2. Colaborador que fez o plantão', 'Digite o nome do colaborador…', $colabs, $pl['colaborador_id'],
       [['novo_colaborador_pix', 'Chave Pix (opcional)', 'Banco, agência e conta podem ser completados depois em Colaboradores.']], !empty($pedirConfirmacao['colaborador'])); ?>
 
-  <?php if ($id): ?>
-    <label>3. Data do plantão<input type="date" name="data" required value="<?= e($pl['data']) ?>" max="<?= $hoje ?>"></label>
-  <?php else: ?>
-    <fieldset class="chips dias">
-      <legend>3. Dia do plantão <small class="dica">(pode marcar mais de um)</small></legend>
-      <?php for ($i = 0; $i < 8; $i++): $d = date('Y-m-d', strtotime("-$i days")); ?>
-        <label>
-          <input type="checkbox" name="datas[]" value="<?= $d ?>" <?= in_array($d, $datasSel, true) ? 'checked' : '' ?>>
-          <span><b><?= $i === 0 ? 'Hoje' : ($i === 1 ? 'Ontem' : $semana[(int) date('w', strtotime($d))]) ?></b><?= date('d/m', strtotime($d)) ?></span>
-        </label>
-      <?php endfor; ?>
-    </fieldset>
-    <details class="outra-data" <?= $dataExtra ? 'open' : '' ?>>
-      <summary>Outro dia</summary>
-      <input type="date" name="data_extra" value="<?= e($dataExtra) ?>" max="<?= $hoje ?>" aria-label="Outro dia">
-    </details>
-  <?php endif; ?>
-
-  <fieldset class="chips turnos">
-    <legend>4. Turno</legend>
-    <?php foreach (TURNOS as $cod => [$nome, $ic, $fator]): ?>
-      <label><input type="radio" name="turno" value="<?= $cod ?>" data-fator="<?= $fator ?>" data-horas="<?= horas_padrao($cod) ?>" <?= $pl['turno'] === $cod ? 'checked' : '' ?>><span><?= $ic ?> <?= $nome ?></span></label>
-    <?php endforeach; ?>
-  </fieldset>
-  <?php
-  // no formulário, "Normal" fica marcado a não ser que o plantão tenha outra duração
-  $horasSel = 0;
-  if ($original && (int) $original['horas'] > 0) {
-      $horasSel = (int) $original['horas'] !== horas_padrao($original['turno']) ? (int) $original['horas'] : 0;
-  } elseif (!$original && $_SERVER['REQUEST_METHOD'] === 'POST') {
-      $horasSel = (int) ($_POST['horas'] ?? 0);
-  }
-  ?>
-  <details class="outra-duracao" <?= $horasSel ? 'open' : '' ?>>
-    <summary>Outra duração (horas)</summary>
-    <div class="chips horas">
-      <label><input type="radio" name="horas" value="" <?= $horasSel ? '' : 'checked' ?>><span>Normal<small>12h · meio 6h</small></span></label>
-      <?php foreach ([6, 12, 18, 24] as $hh): ?>
-        <label><input type="radio" name="horas" value="<?= $hh ?>" <?= $horasSel === $hh ? 'checked' : '' ?>><span><?= $hh ?>h</span></label>
-      <?php endforeach; ?>
-    </div>
-    <small class="dica">Use só quando este plantão não foi de 12h (ou 6h no meio plantão). O valor é calculado proporcional à base de 12h do paciente.</small>
-  </details>
-
-  <label>5. Valor de cada plantão (R$)
-    <input name="valor" id="campo-valor" required inputmode="decimal" placeholder="0,00" value="<?= $pl['valor'] !== '' ? number_format((float) $pl['valor'], 2, ',', '') : '' ?>" data-auto="<?= $id ? '0' : '1' ?>">
-    <small id="dica-valor" class="dica">Preenchido sozinho com o valor do paciente (meio plantão = metade).</small>
+  <label>3. Mês de referência
+    <select name="mes">
+      <?php foreach ($meses as $ym => $nomeMes): ?><option value="<?= $ym ?>" <?= $ym === $mesSel ? 'selected' : '' ?>><?= e($nomeMes) ?></option><?php endforeach; ?>
+    </select>
+    <small class="dica">Já vem no mês atual. Troque só para lançar plantões de um mês que já passou.</small>
   </label>
+
+  <div class="dupla qtd-valor">
+    <label>4. Quantidade de plantões
+      <span class="contador">
+        <button type="button" class="btn" data-qtd="-1" aria-label="Diminuir">−</button>
+        <input type="number" name="quantidade" id="campo-qtd" min="1" max="500" step="1" inputmode="numeric" required value="<?= (int) ($pl['quantidade'] ?: 1) ?>">
+        <button type="button" class="btn" data-qtd="1" aria-label="Aumentar">+</button>
+      </span>
+    </label>
+    <label>5. Valor unitário (R$)
+      <input name="valor_unitario" id="campo-valor" required inputmode="decimal" placeholder="0,00" value="<?= $unitario > 0 ? number_format($unitario, 2, ',', '') : '' ?>" data-auto="<?= $id ? '0' : '1' ?>">
+    </label>
+  </div>
+  <small id="dica-valor" class="dica">O valor unitário vem do cadastro do paciente.</small>
+  <p class="total-plantao">Total: <b id="total-plantao"><?= dinheiro((float) ($pl['valor'] ?: 0)) ?></b></p>
 
   <fieldset class="chips pagamento">
     <legend>6. Pagamento ao colaborador</legend>
@@ -316,7 +265,7 @@ cabecalho($id ? 'Editar plantão' : 'Lançar plantão');
   </details>
 
   <div class="acoes fixo-no-celular">
-    <button class="btn primario grande" id="btn-salvar"><?= $id ? 'Salvar alterações' : 'Salvar plantão' ?></button>
+    <button class="btn primario grande" id="btn-salvar"><?= $id ? 'Salvar alterações' : 'Salvar lançamento' ?></button>
     <?php if ($id): ?><button class="btn perigo" name="excluir" value="1" formnovalidate data-confirmar="Excluir este lançamento?">Excluir</button><?php endif; ?>
   </div>
 </form>
@@ -335,7 +284,7 @@ cabecalho($id ? 'Editar plantão' : 'Lançar plantão');
   <h2>Meus últimos lançamentos</h2>
   <?php foreach ($recentes as $r): [$cl, $tx] = situacao($r); ?>
     <a href="<?= pode_editar_plantao($r) ? url('plantao', ['id' => $r['id']]) : url('plantoes') ?>">
-      <span><b><?= date('d/m', strtotime($r['data'])) ?> <?= turno_icone($r['turno']) ?><?= e(horas_extra($r)) ?></b> <?= e($r['paciente']) ?><small><?= e($r['colaborador']) ?></small></span>
+      <span><b><?= e(mes_ref($r['data'])) ?> · <?= e(qtd_x_valor($r)) ?></b> <?= e($r['paciente']) ?><small><?= e($r['colaborador']) ?></small></span>
       <span><?= dinheiro($r['valor']) ?> <i class="selo <?= $cl ?>"><?= e($tx) ?></i></span>
     </a>
   <?php endforeach; ?>

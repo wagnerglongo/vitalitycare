@@ -113,6 +113,27 @@ for ($d = date('Y-m-01', strtotime('-5 months')); $d <= $hoje; $d = date('Y-m-d'
         }
     }
 }
+// VitalityCare: os lançamentos são por quantidade de plantões x valor unitário (sem dia e sem turno).
+// Agrupa os plantões fictícios por mês, paciente, colaborador e situação de pagamento.
+$grupos = q("SELECT substr(pl.data, 1, 7) AS mes, pl.paciente_id, pl.colaborador_id, pl.pago, pl.adiantado_por, pl.ressarcido,
+        MAX(pl.data) AS data, COUNT(*) AS qtd, MIN(pl.pago_em) AS pago_em, MIN(pl.pago_por) AS pago_por, MIN(pl.ressarcido_em) AS ressarcido_em,
+        MIN(pl.ressarcido_por) AS ressarcido_por, MIN(pl.criado_por) AS criado_por, MAX(pl.criado_em) AS criado_em, pa.nome AS paciente,
+        pa.valor_plantao, co.nome AS colaborador
+    FROM plantoes pl JOIN pacientes pa ON pa.id = pl.paciente_id JOIN colaboradores co ON co.id = pl.colaborador_id
+    GROUP BY substr(pl.data, 1, 7), pl.paciente_id, pl.colaborador_id, pl.pago, pl.adiantado_por, pl.ressarcido, pa.nome, pa.valor_plantao, co.nome")->fetchAll();
+db()->exec('DELETE FROM plantoes');
+db()->exec("DELETE FROM auditoria WHERE entidade = 'plantao'");
+foreach ($grupos as $g) {
+    $unit = (float) $g['valor_plantao'];
+    $total = round($unit * (int) $g['qtd'], 2);
+    q('INSERT INTO plantoes (paciente_id, colaborador_id, data, turno, quantidade, valor_unitario, valor, valor_padrao, pago, pago_em, pago_por,
+        adiantado_por, ressarcido, ressarcido_em, ressarcido_por, criado_por, criado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [$g['paciente_id'], $g['colaborador_id'], $g['data'], 'D', $g['qtd'], $unit, $total, $total, $g['pago'], $g['pago_em'], $g['pago_por'],
+         $g['adiantado_por'], $g['ressarcido'], $g['ressarcido_em'], $g['ressarcido_por'], $g['criado_por'], $g['criado_em']]);
+    q('INSERT INTO auditoria (usuario_id, acao, entidade, entidade_id, descricao, ip, criado_em) VALUES (?,?,?,?,?,?,?)',
+        [$g['criado_por'], 'lançou', 'plantao', (int) db()->lastInsertId(), sprintf('Lançou %s · %s · %s · %d × %s = %s', $g['paciente'], $g['colaborador'],
+         mes_ref($g['data']), $g['qtd'], dinheiro($unit), dinheiro($total)), '127.0.0.1', $g['criado_em']]);
+}
 cifrar_campos_existentes();
 echo "Demonstração criada: " . count($usuarios) . " usuários, " . count($colaboradores) . " colaboradores, " . count($pacientes) . " pacientes, $n plantões.\n";
 echo "Login: admin@demo.com / demo1234\n";

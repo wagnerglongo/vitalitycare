@@ -60,38 +60,37 @@ if (formPlantao) {
     });
   });
 
-  // Valor: padrão do paciente para o turno escolhido (cadastrado no paciente), enquanto a pessoa não digitar outro
-  var chaveTurno = { D: 'valorD', N: 'valorN', MD: 'valorMd', MN: 'valorMn' };
+  // Quantidade x valor unitário = total. O unitário vem do paciente, enquanto a pessoa não digitar outro.
+  var campoQtd = document.getElementById('campo-qtd');
+  var totalEl = document.getElementById('total-plantao');
   var esperado = function () {
     var pac = formPlantao.querySelector('input[name=paciente_id]:checked');
-    var turno = formPlantao.querySelector('input[name=turno]:checked');
-    var chave = chaveTurno[turno ? turno.value : 'D'] || 'valorD';
-    if (!pac || !pac.dataset[chave]) { return null; }
-    // duração diferente da normal: valor proporcional às horas
-    var horas = formPlantao.querySelector('input[name=horas]:checked');
-    var h = horas && horas.value ? parseFloat(horas.value) : 0;
-    var normal = turno ? parseFloat(turno.dataset.horas || '12') : 12; // 12h, ou 6h no meio plantão
-    return parseFloat(pac.dataset[chave]) * (h ? h / normal : 1);
+    return pac && pac.dataset.valor ? parseFloat(pac.dataset.valor) : null;
   };
   var conferir = function () {
+    var qtd = Math.max(0, parseInt(campoQtd.value, 10) || 0);
+    var unit = numero(campoValor.value) || 0;
+    totalEl.textContent = 'R$ ' + (qtd * unit).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     var p = esperado();
     if (p !== null && campoValor.value) {
-      var igual = Math.abs(numero(campoValor.value) - p) < 0.005;
-      dica.textContent = igual ? 'Valor padrão deste paciente para o turno escolhido.' : 'Atenção: diferente do valor padrão (R$ ' + brl(p) + ').';
+      var igual = Math.abs(unit - p) < 0.005;
+      dica.textContent = igual ? 'Valor unitário do cadastro do paciente.' : 'Atenção: diferente do valor do paciente (R$ ' + brl(p) + ').';
       dica.style.color = igual ? '' : '#b45309';
     }
-    var dias = formPlantao.querySelectorAll('input[name="datas[]"]:checked').length;
-    var extra = formPlantao.querySelector('input[name=data_extra]');
-    if (extra && extra.value) { dias++; }
-    if (formPlantao.querySelector('input[name="datas[]"]')) {
-      botao.textContent = dias > 1 ? 'Salvar ' + dias + ' plantões' : rotuloBotao;
-    }
+    botao.textContent = !formPlantao.querySelector('input[name=mes]') && qtd > 1 && rotuloBotao === 'Salvar lançamento'
+      ? 'Salvar ' + qtd + ' plantões' : rotuloBotao;
   };
+  formPlantao.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-qtd]');
+    if (!b) { return; }
+    campoQtd.value = Math.min(500, Math.max(1, (parseInt(campoQtd.value, 10) || 1) + parseInt(b.dataset.qtd, 10)));
+    conferir();
+  });
   formPlantao.addEventListener('change', function (ev) {
     if (ev.target.classList.contains('busca')) { return; }
-    if (ev.target.name === 'paciente_id' || ev.target.name === 'turno' || ev.target.name === 'horas') {
+    if (ev.target.name === 'paciente_id') {
       var p = esperado();
-      if (p !== null && (campoValor.dataset.auto === '1' || !campoValor.value || ev.target.name === 'paciente_id' || ev.target.name === 'horas')) {
+      if (p !== null) {
         campoValor.value = brl(p);
         campoValor.dataset.auto = '1';
       }
@@ -102,6 +101,7 @@ if (formPlantao) {
     campoValor.dataset.auto = '0';
     conferir();
   });
+  campoQtd.addEventListener('input', conferir);
   conferir();
 }
 
