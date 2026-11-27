@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitality Care | Home Care, Fisioterapia e Pilates em São José do Rio Preto</title>
+<meta name="description" content="Vitality Care Home Assist: assistência domiciliar com enfermagem 6, 12 e 24h, equipe multidisciplinar, fisioterapia e pilates em clínica própria. São José do Rio Preto e interior de SP.">
+<meta property="og:title" content="Vitality Care | Home Care em São José do Rio Preto">
+<meta property="og:description" content="Cuidado especializado em casa e na clínica, com equipe multidisciplinar.">
+<meta property="og:image" content="img/fachada.jpg">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g9:#0b3a22;--g8:#0f5a31;--g7:#147a3d;--g5:#3d9a5a;--g2:#e4f1e6;--g1:#f3f8f3;
+  --heart:#6c3a7c;--ink:#14261b;--soft:#4f6356;--line:#d7e6da;--white:#fff;
+  --r:22px;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--white);color:var(--ink);font:17px/1.65 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+img{display:block;max-width:100%}
+h1,h2,h3{margin:0;font-weight:400;line-height:1.08;text-wrap:balance}
+h1,h2{font-family:"DM Serif Display",Georgia,serif}
+h2{font-size:clamp(34px,4.6vw,52px)}
+h3{font:700 21px/1.3 "Plus Jakarta Sans",sans-serif}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1220px;margin:0 auto}
+.band{padding:clamp(64px,8vw,120px) max(5vw,18px)}
+.kicker{display:inline-flex;align-items:center;gap:8px;color:var(--g7);font-weight:600;font-size:15px;margin-bottom:14px}
+.kicker svg{width:18px;height:18px;color:var(--heart)}
+.lead{font-size:19px;color:var(--soft);max-width:56ch}
+:focus-visible{outline:3px solid var(--heart);outline-offset:3px;border-radius:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 28px;border-radius:999px;font:600 16px "Plus Jakarta Sans",sans-serif;text-decoration:none;border:0;cursor:pointer;transition:background .2s,transform .15s,box-shadow .2s}
+.btn:active{transform:scale(.98)}
+.btn svg{width:21px;height:21px;flex:none}
+.btn-main{background:var(--g7);color:#fff}.btn-main:hover{background:var(--g8)}
+.btn-light{background:#fff;color:var(--g9)}.btn-light:hover{background:var(--g2)}
+.btn-line{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);background:transparent}.btn-line:hover{box-shadow:inset 0 0 0 1.5px #fff;background:rgba(255,255,255,.08)}
+
+/* header */
+header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:1300px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:10px max(5vw,18px)}
+.brand img{height:54px;width:auto}
+.links{display:flex;align-items:center;gap:30px}
+.links a{text-decoration:none;font-weight:500;font-size:16px;color:var(--ink)}
+.links a:not(.btn):hover{color:var(--g7)}
+.links .btn{min-height:46px;padding:0 22px;color:#fff}
+.menu{display:none;width:46px;height:46px;border:0;background:var(--g1);border-radius:12px;cursor:pointer;color:var(--g9)}
+@media(max-width:920px){
+  .menu{display:grid;place-items:center}
+  .links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;background:#fff;padding:6px max(5vw,18px) 22px;border-bottom:1px solid var(--line);box-shadow:0 20px 40px -20px rgba(11,58,34,.3)}
+  .links.open{display:flex}
+  .links a:not(.btn){padding:15px 0;border-bottom:1px solid var(--line)}
+  .links .btn{margin-top:16px}
+}
+
+/* hero */
+.hero{position:relative;min-height:min(88vh,760px);display:grid;align-items:end;color:#fff;isolation:isolate;overflow:hidden}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 40%;z-index:-2;transform:scale(1.04);animation:settle 2.4s ease-out forwards}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(95deg,rgba(8,42,24,.94) 0%,rgba(8,42,24,.82) 38%,rgba(8,42,24,.25) 72%,rgba(8,42,24,.1) 100%),linear-gradient(0deg,rgba(8,42,24,.7) 0%,rgba(8,42,24,0) 40%)}
+@keyframes settle{to{transform:scale(1)}}
+.hero-in{max-width:1220px;margin:0 auto;width:100%;padding:clamp(80px,10vw,140px) max(5vw,18px) clamp(40px,5vw,64px)}
+.hero .kicker{color:#bfe3c8}
+.hero .kicker svg{color:#e2b9ee}
+.hero h1{font-size:clamp(42px,6.2vw,78px);max-width:13ch;line-height:1.02}
+.hero p.sub{margin-top:22px;font-size:clamp(18px,1.6vw,21px);max-width:44ch;color:#dcebdf}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.strip{margin-top:clamp(44px,6vw,80px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.25)}
+.strip div{padding:20px 24px 0 0}
+.strip div+div{padding-left:24px;border-left:1px solid rgba(255,255,255,.2)}
+.strip b{display:block;font:400 28px/1.1 "DM Serif Display",serif}
+.strip span{font-size:15px;color:#bfd8c5}
+@media(max-width:700px){.hero{min-height:auto}.hero>img{height:340px;object-position:70% 50%}.hero-in{padding-top:290px}.hero::before{background:linear-gradient(180deg,rgba(8,42,24,0) 0px,rgba(8,42,24,.35) 200px,var(--g9) 340px)}.hero{background:var(--g9)}.strip{grid-template-columns:1fr}.strip div,.strip div+div{padding:16px 0 0;border-left:0}}
+@media(prefers-reduced-motion:reduce){.hero>img{animation:none;transform:none}html{scroll-behavior:auto}}
+
+/* duas frentes */
+.two-ways{background:var(--g1)}
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:44px}
+.way{position:relative;border-radius:var(--r);overflow:hidden;min-height:440px;display:flex;align-items:flex-end;color:#fff;text-decoration:none;isolation:isolate}
+.way img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .6s}
+.way::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(8,42,24,.95) 0%,rgba(8,42,24,.55) 45%,rgba(8,42,24,0) 75%)}
+.way:hover img{transform:scale(1.04)}
+.way div{padding:32px}
+.way small{display:block;color:#bfe3c8;font-weight:600;font-size:15px;margin-bottom:6px}
+.way h3{font:400 34px/1.1 "DM Serif Display",serif}
+.way p{margin-top:10px;color:#dcebdf;max-width:40ch}
+.way .go{margin-top:18px;display:inline-flex;gap:8px;align-items:center;font-weight:600}
+.way .go svg{width:18px;height:18px}
+@media(max-width:760px){.ways{grid-template-columns:1fr}.way{min-height:380px}}
+
+/* home care */
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(36px,6vw,96px);align-items:center}
+.photo{position:relative}
+.photo img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--r)}
+.photo .badge{position:absolute;left:-18px;bottom:28px;background:#fff;border-radius:18px;padding:16px 20px;box-shadow:0 24px 50px -24px rgba(11,58,34,.45);display:flex;gap:14px;align-items:center;max-width:270px}
+.badge .dot{width:46px;height:46px;border-radius:50%;background:var(--g2);display:grid;place-items:center;flex:none}
+.badge .dot svg{width:24px;height:24px;color:var(--g7)}
+.badge b{display:block;font-size:16px}
+.badge span{font-size:14px;color:var(--soft)}
+.split .lead{margin-top:18px}
+.benefits{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:12px}
+.benefits li{display:flex;gap:12px;align-items:flex-start}
+.benefits svg{width:24px;height:24px;flex:none;color:var(--g7);margin-top:1px}
+@media(max-width:860px){.split{grid-template-columns:1fr}.photo{max-width:520px}.photo .badge{left:12px}}
+
+/* serviços */
+.services{background:var(--g9);color:#fff}
+.services .lead{color:#bfd8c5;margin-top:18px}
+.svc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:48px;border-top:1px solid rgba(255,255,255,.2)}
+.svc div{padding:26px 22px 28px 0;border-bottom:1px solid rgba(255,255,255,.14)}
+.svc div:not(:nth-child(4n+1)){padding-left:22px;border-left:1px solid rgba(255,255,255,.14)}
+.svc svg{width:30px;height:30px;color:#8fd3a3;margin-bottom:14px}
+.svc b{display:block;font-weight:600;font-size:17px;line-height:1.35}
+@media(max-width:960px){.svc{grid-template-columns:repeat(2,minmax(0,1fr))}.svc div:not(:nth-child(4n+1)){padding-left:0;border-left:0}.svc div:nth-child(even){padding-left:22px;border-left:1px solid rgba(255,255,255,.14)}}
+@media(max-width:480px){.svc{grid-template-columns:1fr}.svc div:nth-child(even){padding-left:0;border-left:0}}
+
+/* equipe */
+.team-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,6vw,90px);align-items:start}
+.roles{display:flex;flex-wrap:wrap;gap:12px}
+.roles span{display:inline-flex;align-items:center;gap:10px;padding:14px 20px;border-radius:999px;background:var(--g1);border:1px solid var(--line);font-weight:600;font-size:16px}
+.roles span svg{width:20px;height:20px;color:var(--g7)}
+.team-note{margin-top:26px;color:var(--soft);max-width:52ch}
+@media(max-width:860px){.team-grid{grid-template-columns:1fr}}
+
+/* clínica */
+.clinic{background:var(--g1)}
+.clinic-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:48px}
+.cc{background:#fff;border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.cc img{width:100%;aspect-ratio:16/11;object-fit:cover}
+.cc .in{padding:30px clamp(22px,3vw,36px) 36px}
+.cc h3{font:400 32px/1.1 "DM Serif Display",serif}
+.cc p{margin-top:12px;color:var(--soft)}
+.cc .benefits{margin-top:20px}
+.cc .benefits li{font-size:16px}
+@media(max-width:860px){.clinic-cards{grid-template-columns:1fr}}
+
+/* espaço */
+.gal-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px}
+.gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:clamp(150px,17vw,230px);gap:14px;margin-top:40px}
+.gallery button{padding:0;border:0;border-radius:18px;overflow:hidden;cursor:zoom-in;background:var(--g2)}
+.gallery img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.gallery button:hover img{transform:scale(1.05)}
+.gallery button:nth-child(1){grid-column:span 3;grid-row:span 2}
+.gallery button:nth-child(2),.gallery button:nth-child(3){grid-column:span 3}
+.gallery button:nth-child(4),.gallery button:nth-child(5),.gallery button:nth-child(6){grid-column:span 2}
+@media(max-width:700px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:150px}.gallery button:nth-child(n){grid-column:span 1;grid-row:span 1}.gallery button:nth-child(1){grid-column:span 2;grid-row:span 2}}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(6,28,16,.92);display:none;align-items:center;justify-content:center;padding:20px}
+.lb.open{display:flex}
+.lb img{max-height:86vh;border-radius:14px}
+.lb button{position:absolute;background:rgba(255,255,255,.12);color:#fff;border:0;width:52px;height:52px;border-radius:50%;cursor:pointer;font-size:26px;line-height:1}
+.lb .x{top:18px;right:18px}.lb .pv{left:18px;top:50%;transform:translateY(-50%)}.lb .nx{right:18px;top:50%;transform:translateY(-50%)}
+
+/* agendamento */
+.book{background:var(--g7);color:#fff}
+.book-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,90px);align-items:start}
+.book .lead{color:#dff0e3;margin-top:18px}
+.book .lead strong{color:#fff}
+.steps{list-style:none;padding:0;margin:34px 0 0;display:grid;gap:18px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;align-items:start}
+.steps li::before{counter-increment:s;content:counter(s);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font:400 20px "DM Serif Display",serif}
+.steps b{display:block}
+.steps span{color:#cfe8d5;font-size:16px}
+form{background:#fff;color:var(--ink);border-radius:var(--r);padding:clamp(24px,3vw,38px);display:grid;gap:16px;box-shadow:0 40px 80px -40px rgba(0,0,0,.45)}
+form h3{font:400 28px/1.15 "DM Serif Display",serif}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}
+input,select,textarea{font:16px "Plus Jakarta Sans",sans-serif;color:var(--ink);padding:13px 15px;border:1.5px solid #cfe0d3;border-radius:12px;background:#fff;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g7);box-shadow:0 0 0 3px var(--g2)}
+textarea{min-height:100px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.err{color:#b3261e;font-size:14px;min-height:1em}
+form .btn{width:100%}
+.ok{display:none;background:var(--g1);border-radius:12px;padding:14px;font-size:15px}
+@media(max-width:860px){.book-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.row2{grid-template-columns:1fr}}
+
+/* contato */
+.contact-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,5vw,72px);align-items:stretch}
+.info{display:grid;gap:22px;margin-top:30px}
+.info>div{display:flex;gap:16px;align-items:flex-start}
+.info .ic{width:48px;height:48px;border-radius:14px;background:var(--g1);display:grid;place-items:center;flex:none}
+.info .ic svg{width:24px;height:24px;color:var(--g7)}
+.info small{display:block;color:var(--soft);font-size:14px}
+.info a{text-decoration:none;font-weight:600}
+.info a:hover{color:var(--g7)}
+.social{display:flex;gap:10px;margin-top:30px}
+.social a{width:48px;height:48px;border-radius:50%;background:var(--g9);color:#fff;display:grid;place-items:center}
+.social a:hover{background:var(--g7)}
+.social svg{width:22px;height:22px}
+.map{border-radius:var(--r);overflow:hidden;min-height:380px;background:var(--g1)}
+.map iframe{width:100%;height:100%;min-height:380px;border:0;display:block}
+@media(max-width:860px){.contact-grid{grid-template-columns:1fr}}
+
+footer{background:var(--g9);color:#bfd8c5;padding:34px max(5vw,18px);font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px 40px;justify-content:space-between;align-items:center}
+footer img{height:46px;width:auto;background:#fff;border-radius:10px;padding:4px 8px}
+
+.wa{position:fixed;right:20px;bottom:20px;z-index:50;width:62px;height:62px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;box-shadow:0 12px 30px -8px rgba(0,0,0,.45);transition:transform .2s}
+.wa:hover{transform:scale(1.06)}
+.wa svg{width:34px;height:34px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-8-4.8-8-11a4.6 4.6 0 0 1 8-3.1A4.6 4.6 0 0 1 20 10c0 6.2-8 11-8 11Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 17s-3-1.8-3-4a1.7 1.7 0 0 1 3-1.1 1.7 1.7 0 0 1 3 1.1c0 2.2-3 4-3 4Z" fill="currentColor"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M5 3.5h3.5l1.5 4-2 1.3a11 11 0 0 0 7.2 7.2l1.3-2 4 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5Z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-ig" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-fb" viewBox="0 0 24 24"><path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4a21 21 0 0 0-2.3-.1c-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21Z"/></symbol>
+</svg>
+
+<header>
+  <nav class="nav" aria-label="Principal">
+    <a class="brand" href="#inicio" aria-label="Vitality Care, início"><img src="img/logo.png" alt="Vitality Care Home Assist" width="291" height="111"></a>
+    <button class="menu" id="menuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="links">
+      <svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <div class="links" id="links">
+      <a href="#home-care">Home Care</a>
+      <a href="#equipe">Equipe</a>
+      <a href="#clinica">Clínica</a>
+      <a href="#espaco">Espaço</a>
+      <a href="#contato">Contato</a>
+      <a class="btn btn-main" href="#agendamento">Agendar avaliação</a>
+    </div>
+  </nav>
+</header>
+
+<main id="inicio">
+<section class="hero">
+  <img src="img/fachada.jpg" alt="Fachada da clínica Vitality Care Home Care em São José do Rio Preto" fetchpriority="high">
+  <div class="hero-in">
+    <div class="kicker"><svg aria-hidden="true"><use href="#i-heart"/></svg>Vitality Care Home Assist</div>
+    <h1>Cuidado especializado, no conforto do seu lar</h1>
+    <p class="sub">Assistência domiciliar com equipe multidisciplinar para São José do Rio Preto e interior de São Paulo, e uma clínica própria para fisioterapia e pilates.</p>
+    <div class="cta">
+      <a class="btn btn-light" href="#agendamento">Agendar uma avaliação</a>
+      <a class="btn btn-line js-wa" href="https://wa.me/5517981587818" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg>Falar no WhatsApp</a>
+    </div>
+    <div class="strip">
+      <div><b>6, 12 e 24h</b><span>Assistência de enfermagem domiciliar</span></div>
+      <div><b>7 especialidades</b><span>Na equipe que acompanha o paciente</span></div>
+      <div><b>Clínica própria</b><span>Fisioterapia e pilates em Rio Preto</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band two-ways">
+  <div class="wrap">
+    <div class="kicker"><svg aria-hidden="true"><use href="#i-heart"/></svg>Como cuidamos de você</div>
+    <h2>Onde você precisar: em casa ou na clínica</h2>
+    <div class="ways">
+      <a class="way" href="#home-care">
+        <img src="img/home-care.jpg" alt="Profissional de saúde conversando com paciente idosa em casa" loading="lazy">
+        <div><small>Em casa</small><h3>Home Care</h3><p>Enfermagem, consultas e acompanhamento multiprofissional sem o paciente sair de casa.</p><span class="go">Conhecer o home care <svg aria-hidden="true"><use href="#i-arrow"/></svg></span></div>
+      </a>
+      <a class="way" href="#clinica">
+        <img src="img/espaco-2.jpg" alt="Sala de fisioterapia da clínica Vitality Care" loading="lazy">
+        <div><small>Na clínica</small><h3>Fisioterapia e Pilates</h3><p>Reabilitação e fortalecimento com equipamentos modernos e acompanhamento próximo.</p><span class="go">Conhecer a clínica <svg aria-hidden="true"><use href="#i-arrow"/></svg></span></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="home-care">
+  <div class="wrap split">
+    <div class="photo">
+      <img src="img/home-care.jpg" alt="Atendimento domiciliar da Vitality Care" loading="lazy">
+      <div class="badge"><span class="dot"><svg aria-hidden="true"><use href="#i-home"/></svg></span><div><b>Atendimento 24/7</b><span>Plano de cuidados adaptado a cada paciente</span></div></div>
+    </div>
+    <div>
+      <div class="kicker"><svg aria-hidden="true"><use href="#i-heart"/></svg>Assistência Home Care</div>
+      <h2>O conforto do lar faz toda a diferença na recuperação</h2>
+      <p class="lead">Quando você ou alguém da família precisa de cuidados especializados, nossa equipe leva até a sua casa um atendimento personalizado e humanizado: pós-cirúrgico, doenças crônicas ou cuidados paliativos, com foco em bem-estar, segurança e qualidade de vida.</p>
+      <ul class="benefits">
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Atendimento especializado 24 horas, todos os dias</li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Plano de cuidados adaptado às necessidades do paciente</li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Mais conforto e proximidade com a família</li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Redução de internações hospitalares</li>
+      </ul>
+      <div class="cta"><a class="btn btn-main js-wa" href="https://wa.me/5517981587818" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg>Quero saber mais sobre o home care</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="band services" id="servicos">
+  <div class="wrap">
+    <div class="kicker" style="color:#8fd3a3"><svg aria-hidden="true" style="color:#e2b9ee"><use href="#i-heart"/></svg>Serviços</div>
+    <h2>Uma assistência completa, adequada ao seu orçamento</h2>
+    <p class="lead">Serviços e produtos de elevada qualidade para uma assistência eficaz, adequada ao orçamento do cliente ou da fonte pagadora.</p>
+    <div class="svc" id="svcList"></div>
+  </div>
+</section>
+
+<section class="band" id="equipe">
+  <div class="wrap team-grid">
+    <div>
+      <div class="kicker"><svg aria-hidden="true"><use href="#i-heart"/></svg>Equipe</div>
+      <h2>Uma equipe multidisciplinar ao lado do paciente</h2>
+      <p class="team-note">Profissionais altamente capacitados, responsáveis e preparados para o acompanhamento e a assistência do paciente, trabalhando juntos em um mesmo plano de cuidado.</p>
+    </div>
+    <div class="roles" id="roles"></div>
+  </div>
+</section>
+
+<section class="band clinic" id="clinica">
+  <div class="wrap">
+    <div class="kicker"><svg aria-hidden="true"><use href="#i-heart"/></svg>Na clínica</div>
+    <h2>Reabilitação e movimento em um ambiente acolhedor</h2>
+    <div class="clinic-cards">
+      <article class="cc">
+        <img src="img/fisioterapia.jpg" alt="Fisioterapeuta auxiliando paciente em exercício de reabilitação" loading="lazy">
+        <div class="in">
+          <h3>Fisioterapia</h3>
+          <p>Fisioterapeutas experientes em reabilitação ortopédica, neurológica, geriátrica e respiratória. Cada paciente recebe um plano de tratamento adaptado ao seu estado de saúde e aos seus objetivos.</p>
+          <ul class="benefits">
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg>Atendimento personalizado com foco na sua recuperação</li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg>Equipamentos modernos para uma reabilitação eficaz</li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg>Acompanhamento contínuo e relatórios de progresso</li>
+          </ul>
+        </div>
+      </article>
+      <article class="cc">
+        <img src="img/pilates.jpg" alt="Aluna praticando pilates no aparelho" loading="lazy">
+        <div class="in">
+          <h3>Pilates</h3>
+          <p>Equilíbrio, força, flexibilidade e consciência corporal, com aulas personalizadas para reabilitação, prevenção ou qualidade de vida. Aqui, cada movimento é pensado para cuidar de você.</p>
+          <ul class="benefits">
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg>Atendimento individualizado com foco no seu objetivo</li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg>Acompanhamento próximo por profissionais qualificados</li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg>Ambiente preparado para todas as idades e condições</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="espaco">
+  <div class="wrap">
+    <div class="gal-head">
+      <div>
+        <div class="kicker"><svg aria-hidden="true"><use href="#i-heart"/></svg>Nosso espaço</div>
+        <h2>Um espaço pensado em você</h2>
+      </div>
+      <p class="lead" style="max-width:40ch">Estrutura voltada para o conforto e a comodidade dos pacientes, da recepção às salas de atendimento.</p>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </div>
+</section>
+
+<section class="band book" id="agendamento">
+  <div class="wrap book-grid">
+    <div>
+      <div class="kicker" style="color:#cfe8d5"><svg aria-hidden="true" style="color:#f0d3f7"><use href="#i-heart"/></svg>Agendamento</div>
+      <h2>Agende uma avaliação com a nossa equipe</h2>
+      <p class="lead">Conheça a nossa proposta. <strong>Em conjunto, desenvolveremos um plano assistencial</strong> para o paciente.</p>
+      <ol class="steps">
+        <li><div><b>Você nos conta a situação</b><span>Pelo formulário, WhatsApp ou telefone.</span></div></li>
+        <li><div><b>Fazemos a avaliação</b><span>Nossa equipe entende as necessidades do paciente.</span></div></li>
+        <li><div><b>Montamos o plano assistencial</b><span>Profissionais, horários e cuidados definidos junto com a família.</span></div></li>
+      </ol>
+    </div>
+    <form id="form" novalidate>
+      <h3>Pedir agendamento</h3>
+      <div class="row2">
+        <label>Seu nome<input id="fNome" autocomplete="name" required></label>
+        <label>Telefone<input id="fTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(17) 99999-9999"></label>
+      </div>
+      <label>Serviço de interesse
+        <select id="fServ">
+          <option>Home Care / assistência domiciliar</option>
+          <option>Enfermagem domiciliar 6, 12 ou 24h</option>
+          <option>Assistência neonatal e pediátrica</option>
+          <option>Acompanhamento hospitalar</option>
+          <option>Fisioterapia</option>
+          <option>Pilates</option>
+          <option>Consulta médica</option>
+          <option>Ainda não sei, quero orientação</option>
+        </select>
+      </label>
+      <label>Conte um pouco sobre o paciente<textarea id="fMsg" placeholder="Idade, condição de saúde, melhor horário para contato…"></textarea></label>
+      <p class="err" id="fErr" role="alert"></p>
+      <button class="btn btn-main" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg>Enviar pelo WhatsApp</button>
+      <p class="ok" id="fOk">Sua mensagem está pronta. Se o WhatsApp não abriu, <a id="fLink" href="#" target="_blank" rel="noopener"><b>toque aqui</b></a>.</p>
+    </form>
+  </div>
+</section>
+
+<section class="band" id="contato">
+  <div class="wrap contact-grid">
+    <div>
+      <div class="kicker"><svg aria-hidden="true"><use href="#i-heart"/></svg>Contato</div>
+      <h2>Unidade Rio Preto</h2>
+      <div class="info">
+        <div><span class="ic"><svg aria-hidden="true"><use href="#i-pin"/></svg></span><div><small>Endereço</small><a href="https://www.google.com/maps/search/?api=1&query=Av.+Francisco+das+Chagas+Oliveira,+285,+Jardim+Pinheiros,+S%C3%A3o+Jos%C3%A9+do+Rio+Preto" target="_blank" rel="noopener">Av. Francisco das Chagas Oliveira, 285<br>Jardim Pinheiros, São José do Rio Preto, <span style="white-space:nowrap">CEP 15091-330</span></a></div></div>
+        <div><span class="ic"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><div><small>Telefone</small><a href="tel:+551733640504">(17) 3364-0504</a></div></div>
+        <div><span class="ic"><svg aria-hidden="true"><use href="#i-wa"/></svg></span><div><small>WhatsApp</small><a class="js-wa" href="https://wa.me/5517981587818" target="_blank" rel="noopener">(17) 98158-7818</a></div></div>
+        <div><span class="ic"><svg aria-hidden="true"><use href="#i-mail"/></svg></span><div><small>E-mail</small><a href="mailto:contato@vitalitycare.com.br">contato@vitalitycare.com.br</a></div></div>
+      </div>
+      <div class="social">
+        <a href="https://www.instagram.com/vitalitycarehomecare/" target="_blank" rel="noopener" aria-label="Instagram da Vitality Care"><svg aria-hidden="true"><use href="#i-ig"/></svg></a>
+        <a href="https://www.facebook.com/profile.php?id=100062967412269" target="_blank" rel="noopener" aria-label="Facebook da Vitality Care"><svg aria-hidden="true"><use href="#i-fb"/></svg></a>
+      </div>
+    </div>
+    <div class="map">
+      <iframe title="Mapa da Vitality Care" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=Av.%20Francisco%20das%20Chagas%20Oliveira%2C%20285%2C%20S%C3%A3o%20Jos%C3%A9%20do%20Rio%20Preto&z=16&output=embed"></iframe>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="img/logo.png" alt="Vitality Care" width="291" height="111">
+    <span>© <span id="yr"></span> Vitality Care Home Assist. Todos os direitos reservados.</span>
+  </div>
+</footer>
+
+<a class="wa js-wa" href="https://wa.me/5517981587818" target="_blank" rel="noopener" aria-label="Falar com a Vitality Care no WhatsApp"><svg aria-hidden="true"><use href="#i-wa"/></svg></a>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Foto do espaço">
+  <button class="x" id="lbX" aria-label="Fechar">×</button>
+  <button class="pv" id="lbP" aria-label="Foto anterior">‹</button>
+  <img id="lbImg" alt="">
+  <button class="nx" id="lbN" aria-label="Próxima foto">›</button>
+</div>
+
+<script>
+{
+  const WHATS = '5517981587818';
+  const wa = t => 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent(t);
+  const hello = 'Olá! Vim pelo site da Vitality Care e gostaria de mais informações.';
+  document.querySelectorAll('.js-wa').forEach(a => a.href = wa(hello));
+
+  const servicos = ['Consultas médicas periódicas','Assistência de enfermagem domiciliar 6, 12 e 24h','Acompanhamento com equipe multiprofissional','Procedimentos especializados de enfermagem','Fornecimento de materiais e medicamentos','Orientação para cuidadores','Assistência domiciliar neonatal e pediátrica','Acompanhamento hospitalar'];
+  document.getElementById('svcList').innerHTML = servicos.map(s => `<div><svg aria-hidden="true"><use href="#i-plus"/></svg><b>${s}</b></div>`).join('');
+
+  const equipe = ['Equipe médica','Enfermagem','Fisioterapia','Nutrição','Fonoaudiologia','Psicologia','Assistência social'];
+  document.getElementById('roles').innerHTML = equipe.map(s => `<span><svg aria-hidden="true"><use href="#i-person"/></svg>${s}</span>`).join('');
+
+  const fotos = [
+    ['img/espaco-1.jpg','Sala de reabilitação com esteira, bicicleta e barras'],
+    ['img/espaco-2.jpg','Sala de fisioterapia com macas e aparelhos'],
+    ['img/espaco-3.jpg','Barras paralelas e área de exercícios'],
+    ['img/espaco-4.jpg','Área de convivência com pergolado e jardim vertical'],
+    ['img/espaco-5.jpg','Sala de espera confortável'],
+    ['img/espaco-6.jpg','Entrada da clínica com paisagismo']
+  ];
+  const gal = document.getElementById('gallery');
+  gal.innerHTML = fotos.map(([src,alt],i) => `<button data-i="${i}" aria-label="Ampliar: ${alt}"><img src="${src}" alt="${alt}" loading="lazy"></button>`).join('');
+  const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg');
+  let cur = 0, lastFocus = null;
+  const show = i => { cur = (i + fotos.length) % fotos.length; lbImg.src = fotos[cur][0]; lbImg.alt = fotos[cur][1]; };
+  const close = () => { lb.classList.remove('open'); lastFocus && lastFocus.focus(); };
+  gal.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lastFocus = b; show(+b.dataset.i); lb.classList.add('open'); document.getElementById('lbX').focus(); });
+  document.getElementById('lbX').addEventListener('click', close);
+  document.getElementById('lbP').addEventListener('click', () => show(cur - 1));
+  document.getElementById('lbN').addEventListener('click', () => show(cur + 1));
+  lb.addEventListener('click', e => { if (e.target === lb) close(); });
+  document.addEventListener('keydown', e => {
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') show(cur - 1);
+    if (e.key === 'ArrowRight') show(cur + 1);
+  });
+
+  const btn = document.getElementById('menuBtn'), links = document.getElementById('links');
+  btn.addEventListener('click', () => btn.setAttribute('aria-expanded', links.classList.toggle('open')));
+  links.addEventListener('click', e => { if (e.target.closest('a')) { links.classList.remove('open'); btn.setAttribute('aria-expanded', false); } });
+
+  document.getElementById('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const nome = document.getElementById('fNome').value.trim();
+    const err = document.getElementById('fErr');
+    if (!nome) { err.textContent = 'Informe seu nome para enviarmos a mensagem.'; document.getElementById('fNome').focus(); return; }
+    err.textContent = '';
+    const tel = document.getElementById('fTel').value.trim();
+    const serv = document.getElementById('fServ').value;
+    const msg = document.getElementById('fMsg').value.trim();
+    const txt = `Olá! Gostaria de agendar uma avaliação.\nNome: ${nome}` + (tel ? `\nTelefone: ${tel}` : '') + `\nServiço: ${serv}` + (msg ? `\nSobre o paciente: ${msg}` : '');
+    const url = wa(txt);
+    document.getElementById('fLink').href = url;
+    document.getElementById('fOk').style.display = 'block';
+    window.open(url, '_blank', 'noopener');
+  });
+
+  document.getElementById('yr').textContent = new Date().getFullYear();
+}
+</script>
+</body>
+</html>
