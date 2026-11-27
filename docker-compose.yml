@@ -1,0 +1,24 @@
+# Ambiente local: docker compose up -d  ->  http://localhost:8080
+# Dados de demonstração: docker compose exec app php database/seed.php --demo
+services:
+  app:
+    build: .
+    ports: ["8080:80"]
+    volumes: [".:/var/www/html"]
+    environment:
+      DB_DRIVER: mysql
+      DB_HOST: db
+      DB_NAME: controle_plantoes
+      DB_USER: plantoes
+      DB_PASS: plantoes_local
+    depends_on: [db]
+  db:
+    image: mysql:8
+    environment:
+      MYSQL_DATABASE: controle_plantoes
+      MYSQL_USER: plantoes
+      MYSQL_PASSWORD: plantoes_local
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes: ["dados:/var/lib/mysql"]
+volumes:
+  dados:

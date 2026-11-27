@@ -1,0 +1,156 @@
+# Documentação técnica
+
+Referência para o profissional que for manter ou evoluir o **Controle de Plantões**.
+Para instalar, veja o [Guia de instalação](INSTALACAO.md).
+
+---
+
+## 1. Visão geral
+
+- Aplicação web em **PHP 8.1+**, sem framework e sem dependências externas.
+- Banco **MySQL/MariaDB** em produção. SQLite só para a demonstração local.
+- Interface responsiva, pensada para uso no celular, instalável como atalho (PWA via `manifest.json`).
+- Nenhuma chamada a serviços de terceiros: os dados ficam só no banco configurado.
+
+## 2. Estrutura de pastas
+
+```
+index.php            roteador: index.php?p=<pagina>, com lista fixa de rotas permitidas
+config.example.php   modelo de configuração (copiar para config.php)
+manifest.json        configuração do atalho/PWA
+.htaccess            bloqueios de pastas e arquivos internos + cabeçalhos de segurança
+app/bootstrap.php    configuração, conexão PDO, sessão, CSRF, perfis/permissões, auditoria e utilidades
+app/seguranca.php    criptografia de campos, cabeçalhos/HTTPS, sessão por inatividade e trava de login
+app/backup.php       backup lógico criptografado e restauração
+app/schema.php       criação das tabelas e migrações automáticas
+app/consultas.php    consultas compartilhadas (filtros, controle do mês)
+app/layout.php       cabeçalho, menus e rodapé
+app/Xlsx.php         gerador de planilhas .xlsx (sem biblioteca externa)
+app/pages/           uma página por arquivo (ver item 5)
+assets/              CSS, JavaScript e ícones
+database/seed.php    cria/atualiza as tabelas; com --demo, apaga tudo e cria dados fictícios
+database/zerar.php   prepara produção: apaga tudo e cria só o administrador
+database/gerar-chave.php   gera a chave de criptografia
+database/backup.php / restaurar.php   backup lógico criptografado (--email envia cópia) e restauração
+database/testar-backup.php   teste de restauração sem alterar o banco
+docs/                esta documentação
+```
+
+## 3. Fluxo de uma requisição
+
+1. `index.php` carrega `app/bootstrap.php` (configuração, sessão, funções) e `app/layout.php`.
+2. `garantir_banco()` confere a versão do banco e cria/migra as tabelas se necessário.
+3. O parâmetro `p` é validado contra a lista de rotas; valor desconhecido vai para `inicio`.
+4. A página em `app/pages/<p>.php` chama `exigir('<area>')` ou `exigir_admin()` antes de qualquer ação.
+5. Formulários `POST` passam por `eh_post()`, que valida o token CSRF.
+6. Toda alteração relevante chama `auditar()`.
+
+## 4. Perfis e permissões
+
+Definidos em `PERFIS` e `PERMISSOES` (`app/bootstrap.php`). O administrador acessa tudo.
+
+| Área | Administrador | Operador | Somente lançamento |
+| --- | --- | --- | --- |
+| Início (visão geral) | Sim | Sim | Sim |
+| Lançar plantão | Sim | Sim | Sim |
+| Lista de plantões | Todos | Todos | Só os que ele lançou |
+| Controle mensal | Sim | Sim | Sim |
+| Pagamentos e ressarcimentos | Sim | Sim | Não |
+| Pacientes | Sim | Sim | Sim |
+| Colaboradores | Sim | Sim | Sim |
+| Exportar Excel | Sim | Sim | Só os próprios lançamentos |
+| Minha conta | Sim | Sim | Sim |
+| Usuários | Todos | Só cria/edita "Somente lançamento" | Só cria/edita "Somente lançamento" |
+| Auditoria | Tudo | Só ações de Operadores | Só ações de "Somente lançamento" |
+| Dados e LGPD (backup, cópia completa, anonimização) | Sim | Não | Não |
+
+**Colaboradores** (quem faz os plantões) não têm login: são apenas cadastros com dados de pagamento.
+
+Para criar um perfil novo, inclua-o em `PERFIS` e defina suas áreas em `PERMISSOES`.
+
+## 5. Páginas
+
+| Arquivo | Função |
+| --- | --- |
+| `login.php` | Login; no primeiro acesso, cria o administrador |
+| `sair.php` | Encerra a sessão |
+| `inicio.php` | Visão geral: totais do mês, pago × pendente, por colaborador e paciente, evolução de 6 meses |
+| `plantao.php` | Lançar/editar plantão (vários dias de uma vez, cadastro rápido de paciente e colaborador, "eu já paguei") e histórico do plantão |
+| `plantoes.php` | Lista de lançamentos com filtros |
+| `controle.php` | Controle mensal no formato da planilha (um bloco por paciente) |
+| `pagamentos.php` | A pagar, filtros, resumo por banco, pagar em lote e ressarcimentos |
+| `pacientes.php` | Cadastro de pacientes e valor padrão do plantão |
+| `colaboradores.php` | Cadastro de colaboradores e dados bancários/Pix |
+| `usuarios.php` | Usuários do sistema e perfis (somente administrador) |
+| `auditoria.php` | Histórico de ações (somente administrador) |
+| `dados.php` | Situação do backup, cópia completa dos dados e anonimização (somente administrador) |
+| `conta.php` | Dados e senha do próprio usuário |
+| `exportar.php` | Exportação .xlsx (`tipo=controle` e `tipo=lancamentos`) |
+
+## 6. Banco de dados
+
+Criado e atualizado por `app/schema.php`. A versão atual fica na tabela `sistema` (chave `versao`, valor atual `5`).
+
+| Tabela | Conteúdo | Campos principais |
+| --- | --- | --- |
+| `sistema` | Controle interno | `chave`, `valor` |
+| `usuarios` | Quem acessa o sistema | `nome`, `email` (único), `senha_hash`, `perfil`, `ativo`, dados bancários/Pix |
+| `colaboradores` | Quem faz os plantões (sem login) | `nome`, `pix`, `banco`, `agencia`, `conta`, `observacao`, `ativo` |
+| `pacientes` | Pacientes atendidos | `nome`, `valor_plantao` (diurno), `valor_noturno`, `valor_meio_diurno`, `valor_meio_noturno` (vazio = regra), `horas_padrao` (duração do plantão, padrão 12h), `observacao`, `ativo` |
+| `plantoes` | Cada plantão lançado | `paciente_id`, `colaborador_id`, `data`, `turno`, `horas`, `valor`, `valor_padrao`, `pago`/`pago_em`/`pago_por`, `adiantado_por`, `ressarcido`/`ressarcido_em`/`ressarcido_por`, `criado_por`/`criado_em`, `editado_por`/`editado_em` |
+| `tentativas_login` | Tentativas de login erradas (trava por IP/e-mail) | `ip`, `email`, `criado_em` |
+| `auditoria` | Histórico de ações | `usuario_id`, `acao`, `entidade`, `entidade_id`, `descricao`, `ip`, `criado_em` |
+
+Observações:
+
+- **Turnos** (`plantoes.turno`): `D` Diurno, `N` Noturno, `MD` Meio diurno e `MN` Meio noturno. Cada paciente pode ter um valor padrão por turno; turno sem valor segue a regra de `valor_padrao_turno()`: noturno = diurno, meio diurno = metade do diurno, meio noturno = metade do noturno.
+- **`valor_padrao`** guarda o valor do paciente no momento do lançamento. Assim, mudar o valor do paciente não altera nem marca como fora do padrão os plantões antigos.
+- **Ressarcimento**: quando um usuário paga o colaborador do próprio bolso, o plantão fica `pago = 1` com `adiantado_por` = id do usuário, e entra na lista de ressarcimentos até `ressarcido = 1`.
+- **Campos criptografados** (lista em `CAMPOS_CIFRADOS`, `app/seguranca.php`): `pix`, `agencia`, `conta` e `observacao`. São gravados com `cifrar()` e lidos já descriptografados: a conexão usa a classe `StatementSeguro`, que abre automaticamente qualquer valor com o prefixo `enc:v1:`. Ao criar um campo sensível novo, grave com `cifrar()` e inclua-o em `CAMPOS_CIFRADOS`. Não use esses campos em `WHERE`, `ORDER BY` ou `GROUP BY`.
+- Índices: `plantoes(data)`, `plantoes(colaborador_id)`, `plantoes(criado_por)` e `auditoria(criado_em)`.
+- Usuários, pacientes e colaboradores não são apagados pela interface: são desativados (`ativo = 0`), para preservar o histórico. Plantões podem ser excluídos, e a exclusão fica registrada na auditoria.
+
+### Migrações
+
+Para alterar o banco em uma nova versão:
+
+1. Aumente `VERSAO_BANCO` em `app/schema.php`.
+2. Inclua o `CREATE`/`ALTER` necessário em `garantir_banco()` (ou em uma função de migração, como `migrar_da_versao_1()`), compatível com MySQL e SQLite.
+3. O banco é migrado no primeiro acesso após a atualização. Faça backup antes.
+
+## 7. Auditoria
+
+A função `auditar($acao, $entidade, $entidadeId, $descricao)` grava quem fez, o quê, quando e de qual IP.
+
+São registrados: entradas no sistema, lançamentos, edições de plantão (com o que mudou), exclusões, pagamentos, estornos de pagamento, ressarcimentos e criação/edição de usuários, pacientes e colaboradores.
+
+O administrador consulta tudo em **Auditoria**. O histórico de cada plantão também aparece na tela do plantão.
+O sistema não oferece opção de apagar registros de auditoria pela interface.
+
+## 8. Segurança implementada
+
+| Medida | Onde |
+| --- | --- |
+| Senhas com `password_hash` / `password_verify` (bcrypt) | `login.php`, `usuarios.php`, `conta.php` |
+| Consultas preparadas (PDO), sem SQL montado com dados do usuário | função `q()` em `bootstrap.php` |
+| Token CSRF em todos os formulários | `csrf()` / `conferir_csrf()` |
+| Saída escapada contra XSS | função `e()` |
+| Sessão com cookie `HttpOnly`, `SameSite=Lax` e `Secure` sob HTTPS; ID regenerado no login | `bootstrap.php`, `login.php` |
+| Controle de acesso por perfil em todas as páginas | `exigir()`, `exigir_admin()` |
+| Atraso progressivo após 5 tentativas de login erradas na mesma sessão | `login.php` |
+| Bloqueio de pastas internas, `config.php` e listagem de diretórios | `.htaccess` |
+| Cabeçalhos `X-Content-Type-Options`, `X-Frame-Options` e `Referrer-Policy` | `.htaccess` |
+| Rotas restritas a uma lista fixa | `index.php` |
+
+Mais detalhes e recomendações em [Segurança e LGPD](SEGURANCA-E-LGPD.md).
+
+## 9. Ambiente de desenvolvimento
+
+```bash
+php database/seed.php --demo   # banco SQLite com dados fictícios
+php -S localhost:8000          # http://localhost:8000
+```
+
+Ou com Docker: `docker compose up -d` e `docker compose exec app php database/seed.php --demo` (http://localhost:8080).
+
+Usuários de demonstração (senha `demo1234`): `admin@demo.com`, `recepcao@demo.com` e `lancamento@demo.com`.
