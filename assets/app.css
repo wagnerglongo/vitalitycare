@@ -285,3 +285,6 @@ details.cobertura[open] summary{margin-bottom:10px}
 .bloco.fechamento .bloco-valor b{color:var(--cor-escura)}
 .recentes a span small{display:block}
 @media (max-width:520px){.calculo-convenio{grid-template-columns:1fr 1fr}.calculo-convenio span:nth-child(2){grid-column:span 2;order:-1}}
+
+.lista-avisos{margin:0 0 14px;padding-left:18px;font-size:.85rem;color:var(--suave)}
+.lista-avisos li{margin:3px 0}

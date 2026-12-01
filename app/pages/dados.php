@@ -97,6 +97,10 @@ cabecalho('Dados e LGPD');
     <?php endif; ?>
     <p class="dica">Os backups ficam fora da pasta pública do site e só podem ser abertos com a chave de criptografia.</p>
 
+    <h2>Importar folha</h2>
+    <p class="dica">Cadastra convênios, pacientes e colaboradores (com dados bancários) a partir da Folha Equipe Multi (.xlsx).</p>
+    <p><a class="btn" href="<?= url('importar') ?>">Importar folha (.xlsx)</a></p>
+
     <h2>Cópia completa dos dados</h2>
     <p class="dica">Planilha com pacientes, colaboradores, plantões, usuários (sem senhas) e auditoria. O arquivo sai <b>sem criptografia</b>: guarde em local seguro.</p>
     <form method="post">

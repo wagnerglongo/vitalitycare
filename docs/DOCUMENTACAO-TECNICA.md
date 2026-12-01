@@ -156,3 +156,19 @@ php -S localhost:8000          # http://localhost:8000
 Ou com Docker: `docker compose up -d` e `docker compose exec app php database/seed.php --demo` (http://localhost:8080).
 
 Usuários de demonstração (senha `demo1234`): `admin@demo.com`, `recepcao@demo.com` e `lancamento@demo.com`.
+
+## Importação da Folha Equipe Multi (.xlsx)
+
+`app/importar_folha.php` lê a planilha sem bibliotecas externas (ZipArchive + XML; a extensão zip do PHP precisa estar ativa).
+Cada aba vira uma categoria (as que já existem pelo nome, como Bensaude, são reaproveitadas; as novas entram como plantão,
+quantidade × valor unitário, 100% para o colaborador). Cada bloco "PACIENTE:" vira um paciente da categoria, com o serviço
+(cidade, escala) na observação. Cada linha vira um colaborador: nome sem a especialidade, especialidade na observação,
+banco padronizado (ex.: BRASIL → Banco do Brasil), agência, conta (C/C → corrente, poupança → poupança) e Pix. O CPF não é importado.
+Quem já existe com o mesmo nome não é duplicado; só os dados bancários vazios são completados.
+
+Opcionalmente lança os valores de um mês (uma linha da folha = um lançamento). Quando o total da linha não bate com
+quantidade × unitário, vale o total da folha e a linha aparece em "Conferir". Abas de convênio com fechamento próprio
+(Bensaude) não recebem valores.
+
+- Pela tela: Dados e LGPD → Importar folha (administrador), com prévia antes de gravar.
+- Pelo terminal: `php database/importar-folha.php FOLHA.xlsx` (prévia), `--gravar`, `--gravar --lancar=2026-11`.

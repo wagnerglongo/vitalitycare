@@ -9,13 +9,13 @@ if (eh_post()) {
     $catId = (int) ($_POST['categoria_id'] ?? 1);
     $catId = isset(categorias()[$catId]) ? $catId : 1;
     $convenio = eh_convenio(categoria($catId));
-    $valor = $convenio ? 0.0 : para_valor($_POST['valor_plantao'] ?? '');
+    $valor = $convenio || trim($_POST['valor_plantao'] ?? '') === '' ? 0.0 : para_valor($_POST['valor_plantao']);
     $obs = trim($_POST['observacao'] ?? '') ?: null;
     $ativo = isset($_POST['ativo']) ? 1 : 0;
     $pid = (int) ($_POST['id'] ?? 0);
 
-    if ($nome === '' || (!$convenio && $valor <= 0)) {
-        aviso('Informe o nome e o valor do plantão.', 'erro');
+    if ($nome === '' || $valor < 0) {
+        aviso('Informe o nome do paciente.', 'erro');
     } elseif (q('SELECT 1 FROM pacientes WHERE LOWER(nome) = LOWER(?) AND id <> ?', [$nome, $pid])->fetch()) {
         aviso('Já existe um paciente com esse nome. Use o cadastro existente para manter os dados padronizados.', 'erro');
     } elseif ($pid) {
@@ -83,7 +83,7 @@ cabecalho('Pacientes');
     <?php foreach ($lista as $x): ?>
       <tr class="<?= $x['ativo'] ? '' : 'inativo' ?>">
         <td><?= e($x['nome']) ?><?php if ($x['observacao']): ?><small class="obs"><?= e($x['observacao']) ?></small><?php endif; ?></td>
-        <td class="num"><?= eh_convenio(categoria((int) $x['categoria_id'])) ? '<span class="selo neutro">' . e(categoria((int) $x['categoria_id'])['nome']) . '</span>' : dinheiro($x['valor_plantao']) ?></td>
+        <td class="num"><?= eh_convenio(categoria((int) $x['categoria_id'])) || (float) $x['valor_plantao'] <= 0 ? '<span class="selo neutro">' . e(categoria((int) $x['categoria_id'])['nome']) . '</span>' : dinheiro($x['valor_plantao']) ?></td>
         <td class="num"><?= (int) $x['qtd'] ?></td>
         <td><span class="selo <?= $x['ativo'] ? 'pago' : 'neutro' ?>"><?= $x['ativo'] ? 'Ativo' : 'Inativo' ?></span></td>
         <td><a href="<?= url('pacientes', ['id' => $x['id']]) ?>">Editar</a></td>

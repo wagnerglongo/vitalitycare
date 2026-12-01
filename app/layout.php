@@ -62,7 +62,7 @@ function cabecalho(string $titulo, bool $publico = false): void
 <link rel="apple-touch-icon" href="assets/icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Plantões">
-<link rel="stylesheet" href="assets/app.css?v=17">
+<link rel="stylesheet" href="assets/app.css?v=18">
 </head>
 <body class="<?= $publico ? 'publico' : 'interno' ?>">
 <?php if (!$publico): $u = usuario(); ?>
