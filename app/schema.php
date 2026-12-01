@@ -15,7 +15,9 @@ declare(strict_types=1);
  *           repasse ao profissional (ex.: 2/3) e valor da avaliação; lançamento de convênio guarda o
  *           valor bruto do analítico (valor_bruto) e o valor do profissional (valor).
  */
-const VERSAO_BANCO = 8;
+// Versão 9 (VitalityCare): valor fixo por aula na categoria (TotalPass), tabela de valores por categoria
+//           (pacotes e sessões avulsas) e os fechamentos Fisio particular, Pilates particular e Pilates TotalPass.
+const VERSAO_BANCO = 9;
 
 function tabela_tem_coluna(string $tabela, string $coluna): bool
 {
@@ -74,7 +76,13 @@ function garantir_banco(): void
         adicionar_coluna_se_faltar('plantoes', 'valor_bruto', 'DECIMAL(10,2) NULL');
         adicionar_coluna_se_faltar('pacientes', 'categoria_id', 'INT NOT NULL DEFAULT 1');
     }
+    if ($versaoAntes > 0 && $versaoAntes < 9) {
+        adicionar_coluna_se_faltar('categorias', 'valor_aula', 'DECIMAL(10,2) NULL');
+    }
     semear_categorias();
+    if ($versaoAntes < 9) {
+        semear_clinica();
+    }
     cifrar_campos_existentes();
     foreach ([
         'CREATE INDEX idx_plt_data ON plantoes (data)',
@@ -136,8 +144,18 @@ function criar_tabelas(): void
         repasse_partes TINYINT NOT NULL DEFAULT 1,
         repasse_de TINYINT NOT NULL DEFAULT 1,
         valor_avaliacao DECIMAL(10,2) NULL,
+        valor_aula DECIMAL(10,2) NULL,
         ativo TINYINT NOT NULL DEFAULT 1,
         criado_em DATETIME NOT NULL
+    )$fim");
+    db()->exec("CREATE TABLE IF NOT EXISTS tabela_valores (
+        id $id,
+        categoria_id INT NOT NULL,
+        nome VARCHAR(80) NOT NULL,
+        valor DECIMAL(10,2) NOT NULL,
+        por_sessao TINYINT NOT NULL DEFAULT 0,
+        ordem INT NOT NULL DEFAULT 0,
+        ativo TINYINT NOT NULL DEFAULT 1
     )$fim");
     db()->exec("CREATE TABLE IF NOT EXISTS pacientes (
         id $id,
@@ -268,4 +286,39 @@ function semear_categorias(): void
     $ins = 'INSERT INTO categorias (id, nome, tipo, dia_fechamento, repasse_partes, repasse_de, valor_avaliacao, ativo, criado_em) VALUES (?,?,?,?,?,?,?,1,?)';
     q($ins, [1, 'Plantões', 'plantao', null, 1, 1, null, $agora]);
     q($ins, [2, 'Bensaude', 'convenio', 20, 2, 3, 47.62, $agora]);
+}
+
+/**
+ * Fechamentos da clínica (v9), com a tabela de valores passada pela VitalityCare em 01/12/2026.
+ * Só cria o que ainda não existe (pelo nome). Os valores podem ser mudados em Categorias.
+ */
+function semear_clinica(): void
+{
+    $agora = date('Y-m-d H:i:s');
+    $existe = fn(string $nome) => q('SELECT id FROM categorias WHERE nome = ?', [$nome])->fetchColumn();
+    $criar = function (string $nome, int $partes, int $de, ?float $aval, ?float $aula) use ($agora, $existe): int {
+        if ($id = $existe($nome)) {
+            return 0;
+        }
+        q('INSERT INTO categorias (nome, tipo, dia_fechamento, repasse_partes, repasse_de, valor_avaliacao, valor_aula, ativo, criado_em) VALUES (?,?,NULL,?,?,?,?,1,?)',
+            [$nome, 'convenio', $partes, $de, $aval, $aula, $agora]);
+        return (int) db()->lastInsertId();
+    };
+    $itens = function (int $cat, array $lista): void {
+        foreach ($lista as $i => [$nome, $valor, $porSessao]) {
+            q('INSERT INTO tabela_valores (categoria_id, nome, valor, por_sessao, ordem, ativo) VALUES (?,?,?,?,?,1)', [$cat, $nome, $valor, $porSessao, $i]);
+        }
+    };
+    if ($id = $criar('Fisio particular', 2, 3, 55.00, null)) {
+        $itens($id, [
+            ['Ortopedia · sessão individual', 50, 1], ['Ortopedia · pacote 1x/semana', 175, 0], ['Ortopedia · pacote 2x/semana', 350, 0], ['Ortopedia · pacote 3x/semana', 550, 0],
+            ['Preventiva · sessão individual', 50, 1], ['Preventiva · pacote 1x/semana', 175, 0], ['Preventiva · pacote 2x/semana', 350, 0], ['Preventiva · pacote 3x/semana', 550, 0],
+            ['Neuro · sessão individual', 70, 1], ['Neuro · pacote 2x/semana', 550, 0], ['Neuro · pacote 3x/semana', 650, 0],
+            ['Drenagem · sessão individual', 100, 1], ['Liberação · sessão individual', 200, 1],
+        ]);
+    }
+    if ($id = $criar('Pilates particular', 1, 2, null, null)) {
+        $itens($id, [['Pilates 1x/semana', 230, 0], ['Pilates 2x/semana', 300, 0], ['Pilates 3x/semana', 370, 0], ['Pilates 4x/semana', 500, 0]]);
+    }
+    $criar('Pilates TotalPass', 1, 2, null, 26.17);
 }

@@ -119,6 +119,8 @@ if (formAt) {
     var partes = parseInt(formAt.dataset.partes, 10) || 1;
     var de = parseInt(formAt.dataset.de, 10) || 1;
     var avaliacao = parseFloat(formAt.dataset.avaliacao) || 0;
+    var aula = parseFloat(formAt.dataset.aula) || 0;
+    var item = document.getElementById('at-item');
     var qtd = document.getElementById('at-qtd');
     var total = document.getElementById('at-total');
     var dica = document.getElementById('at-dica');
@@ -129,8 +131,17 @@ if (formAt) {
     var editado = total.value !== '';
     var calcular = function () {
       var q = Math.max(1, parseInt(qtd.value, 10) || 1);
-      if (tipo() === 'A' && avaliacao > 0 && !editado) {
-        total.value = (q * avaliacao).toFixed(2).replace('.', ',');
+      var opt = item && item.value ? item.selectedOptions[0] : null;
+      var auto = null;
+      if (tipo() === 'A' && avaliacao > 0) {
+        auto = q * avaliacao;
+      } else if (opt) {
+        auto = parseFloat(opt.dataset.valor) * (opt.dataset.porSessao === '1' ? q : 1);
+      } else if (aula > 0) {
+        auto = q * aula;
+      }
+      if (auto !== null && !editado) {
+        total.value = auto.toFixed(2).replace('.', ',');
       }
       var t = num(total.value);
       var unit = Math.round(t / q * 100) / 100;
@@ -138,9 +149,11 @@ if (formAt) {
       document.getElementById('at-unit').textContent = brl(unit);
       document.getElementById('at-prof').textContent = brl(prof);
       document.getElementById('at-empresa').textContent = brl(Math.round((t - prof) * 100) / 100);
-      dica.textContent = tipo() === 'A'
-        ? 'Avaliação: ' + q + ' × ' + brl(avaliacao) + '. Pode corrigir se o analítico vier diferente.'
-        : 'Sessão: valor total do paciente no analítico (o unitário é calculado).';
+      dica.textContent = tipo() === 'A' && avaliacao > 0
+        ? 'Avaliação: ' + q + ' × ' + brl(avaliacao) + '. Pode corrigir se vier diferente.'
+        : opt ? (opt.dataset.porSessao === '1' ? q + ' × ' + brl(parseFloat(opt.dataset.valor)) + ' (sessão avulsa).' : 'Pacote: valor cheio, independente das faltas. Pode corrigir se começou no meio do mês.')
+        : aula > 0 ? q + ' aula(s) × ' + brl(aula) + '.'
+        : 'Valor total (pacote ou analítico); o unitário é calculado.';
       if (cob) {
         cob.hidden = tipo() !== 'S';
         var c = Math.max(1, parseInt(cobQtd.value, 10) || 1);
@@ -159,7 +172,8 @@ if (formAt) {
       calcular();
     });
     formAt.addEventListener('change', function (ev) {
-      if (ev.target.name === 'tipo') { editado = false; if (tipo() === 'S') { total.value = ''; } }
+      if (ev.target.name === 'tipo') { editado = false; if (tipo() === 'S' && !aula && !(item && item.value)) { total.value = ''; } }
+      if (ev.target === item) { editado = false; }
       calcular();
     });
     total.addEventListener('input', function () { editado = total.value !== ''; calcular(); });

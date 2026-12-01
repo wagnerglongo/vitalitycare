@@ -8,6 +8,8 @@
  * Variáveis vindas do plantao.php: $u, $eu, $id, $original, $pl, $cat, $catId, $hoje.
  */
 $valorAvaliacao = (float) ($cat['valor_avaliacao'] ?? 0);
+$valorAula = (float) ($cat['valor_aula'] ?? 0);
+$tabelaValores = tabela_valores($catId);
 $repTexto = repasse_texto($cat);
 $tipo = $original ? ($original['turno'] === 'A' ? 'A' : 'S') : 'S';
 $mesSel = $original ? mes_do_fechamento($cat, $original['data']) : ($_SESSION['ultimo_fechamento'][$catId] ?? fechamento_padrao($cat));
@@ -53,6 +55,12 @@ if (eh_post()) {
     $pl['quantidade'] = (int) ($_POST['quantidade'] ?? 1);
     $totalBruto = para_valor($_POST['valor_total'] ?? '');
     $pl['observacao'] = trim($_POST['observacao'] ?? '');
+    $item = (int) ($_POST['item_tabela'] ?? 0);
+    foreach ($tabelaValores as $t) {
+        if ((int) $t['id'] === $item && !str_contains($pl['observacao'], $t['nome'])) {
+            $pl['observacao'] = trim($t['nome'] . '. ' . $pl['observacao'], '. ') ; // fica registrado qual pacote foi
+        }
+    }
     $cobre = [
         'ativo' => !$id && $tipo === 'S' && !empty($_POST['cobertura']),
         'colaborador' => (int) ($_POST['cobre_colaborador'] ?? 0),
@@ -169,13 +177,15 @@ if (!$id) {
 }
 ?>
 <p class="regra-categoria">
-  <?php if ((int) $cat['dia_fechamento']): ?><span>Fechamento do dia <b><?= (int) $cat['dia_fechamento'] + 1 ?></b> ao dia <b><?= (int) $cat['dia_fechamento'] ?></b></span><?php endif; ?>
+  <?php if ((int) $cat['dia_fechamento']): ?><span>Fechamento do dia <b><?= (int) $cat['dia_fechamento'] + 1 ?></b> ao dia <b><?= (int) $cat['dia_fechamento'] ?></b></span><?php else: ?><span>Mês fechado (dia 1 ao último dia)</span><?php endif; ?>
   <span>Profissional recebe <b><?= e($repTexto) ?></b></span>
   <?php if ($valorAvaliacao > 0): ?><span>Avaliação <b><?= dinheiro($valorAvaliacao) ?></b></span><?php endif; ?>
+  <?php if ($valorAula > 0): ?><span>Valor por aula <b><?= dinheiro($valorAula) ?></b></span><?php endif; ?>
 </p>
 
 <form method="post" class="formulario estreito" id="form-atendimento"
-      data-partes="<?= (int) $cat['repasse_partes'] ?>" data-de="<?= max(1, (int) $cat['repasse_de']) ?>" data-avaliacao="<?= number_format($valorAvaliacao, 2, '.', '') ?>">
+      data-partes="<?= (int) $cat['repasse_partes'] ?>" data-de="<?= max(1, (int) $cat['repasse_de']) ?>" data-avaliacao="<?= number_format($valorAvaliacao, 2, '.', '') ?>"
+      data-aula="<?= number_format($valorAula, 2, '.', '') ?>">
   <?= csrf() ?>
 
   <label>1. Mês de fechamento
@@ -188,12 +198,25 @@ if (!$id) {
       [['novo_colaborador_pix', 'Chave Pix (opcional)', 'Banco, agência e conta podem ser completados depois em Colaboradores.']], !empty($pedirConfirmacao['colaborador'])); ?>
   <?php seletor_busca('paciente', '3. Paciente', 'Digite o nome do paciente…', $pacientes, $pl['paciente_id'], [], !empty($pedirConfirmacao['paciente'])); ?>
 
+  <?php if ($valorAvaliacao > 0 || $tipo === 'A'): ?>
   <fieldset class="chips">
     <legend>4. Tipo</legend>
     <?php foreach (TIPOS_CONVENIO as $k => $nomeTipo): ?>
       <label><input type="radio" name="tipo" value="<?= $k ?>" <?= $tipo === $k ? 'checked' : '' ?>><span><?= e($nomeTipo) ?><?php if ($k === 'A' && $valorAvaliacao > 0): ?><small><?= dinheiro($valorAvaliacao) ?> cada</small><?php endif; ?></span></label>
     <?php endforeach; ?>
   </fieldset>
+  <?php else: ?><input type="hidden" name="tipo" value="S"><?php endif; ?>
+
+  <?php if ($tabelaValores): ?>
+  <label>Tabela de valores
+    <select name="item_tabela" id="at-item">
+      <option value="">Escolha para preencher o valor (opcional)…</option>
+      <?php foreach ($tabelaValores as $t): ?>
+        <option value="<?= $t['id'] ?>" data-valor="<?= number_format((float) $t['valor'], 2, '.', '') ?>" data-por-sessao="<?= (int) $t['por_sessao'] ?>"><?= e($t['nome']) ?> · <?= dinheiro($t['valor']) ?><?= $t['por_sessao'] ? ' cada' : '' ?></option>
+      <?php endforeach; ?>
+    </select>
+  </label>
+  <?php endif; ?>
 
   <div class="dupla qtd-valor">
     <label>5. Quantidade
@@ -207,7 +230,7 @@ if (!$id) {
       <input name="valor_total" id="at-total" required inputmode="decimal" placeholder="0,00" value="<?= $totalBruto > 0 ? number_format($totalBruto, 2, ',', '') : '' ?>">
     </label>
   </div>
-  <small class="dica" id="at-dica">Sessão: o valor total do paciente no analítico. Avaliação: calculado pela quantidade.</small>
+  <small class="dica" id="at-dica"></small>
 
   <div class="calculo-convenio" aria-live="polite">
     <span>Unitário <b id="at-unit">R$ 0,00</b></span>

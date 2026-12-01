@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 
 const BACKUP_MAGICO = "PLTBKP1\n";
-const BACKUP_TABELAS = ['sistema', 'categorias', 'usuarios', 'colaboradores', 'pacientes', 'plantoes', 'auditoria'];
+const BACKUP_TABELAS = ['sistema', 'categorias', 'tabela_valores', 'usuarios', 'colaboradores', 'pacientes', 'plantoes', 'auditoria'];
 
 function pasta_backup(): string
 {

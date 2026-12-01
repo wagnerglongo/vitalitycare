@@ -62,6 +62,7 @@ cabecalho('Fechamento · ' . $cat['nome']);
   <a class="btn" href="<?= url('fechamento', ['cat' => $catId, 'mes' => $proximo]) ?>" aria-label="Próximo fechamento">›</a>
   <a class="btn primario nao-imprimir" href="<?= url('plantao', ['cat' => $catId]) ?>">+ Lançar</a>
   <button type="button" class="btn" data-imprimir>🖨 PDF</button>
+  <a class="btn nao-imprimir" href="<?= url('folha', ['mes' => $mesSel]) ?>">Folha por profissional</a>
 </form>
 
 <div class="faixa-controle">
@@ -87,14 +88,14 @@ cabecalho('Fechamento · ' . $cat['nome']);
       <?php endif; ?>
       <?php if ($c['sessoes']): ?>
       <tbody>
-        <tr class="subtitulo"><td colspan="3">Sessões</td></tr>
+        <tr class="subtitulo"><td colspan="3"><?= stripos($cat['nome'], 'pilates') !== false ? 'Aulas' : 'Sessões' ?></td></tr>
         <?php foreach ($c['sessoes'] as $p): ?>
           <tr><td><a href="<?= url('plantao', ['id' => $p['ids'][0]]) ?>"><?= e($p['paciente']) ?></a><?php if ($p['cobertura']): ?> <small class="selo neutro">cobertura</small><?php endif; ?></td><td class="num"><?= $p['qtd'] ?></td><td class="num"><?= dinheiro($p['bruto']) ?></td></tr>
         <?php endforeach; ?>
       </tbody>
       <?php endif; ?>
       <tfoot>
-        <tr><td>Total · <?= $c['qtd_av'] ?> aval. + <?= $c['qtd_ses'] ?> sessões</td><td></td><td class="num"><?= dinheiro($c['bruto']) ?></td></tr>
+        <tr><td>Total · <?= $c['qtd_av'] ? $c['qtd_av'] . ' aval. + ' : '' ?><?= $c['qtd_ses'] ?> <?= stripos($cat['nome'], 'pilates') !== false ? 'aulas' : 'sessões' ?></td><td></td><td class="num"><?= dinheiro($c['bruto']) ?></td></tr>
         <tr class="divisao"><td colspan="2"><?= e($rotEmpresa) ?> (<?= $partesEmpresa ?>/<?= (int) $cat['repasse_de'] ?>)</td><td class="num"><?= dinheiro($c['bruto'] - $c['prof']) ?></td></tr>
         <tr class="divisao destaque"><td colspan="2">Profissional (<?= e(repasse_texto($cat)) ?>)<?php if ($c['pago'] > 0): ?> · <span class="selo pago"><?= $c['pago'] + 0.004 >= $c['prof'] ? 'Pago' : 'Pago ' . dinheiro($c['pago']) ?></span><?php endif; ?></td><td class="num"><?= dinheiro($c['prof']) ?></td></tr>
       </tfoot>

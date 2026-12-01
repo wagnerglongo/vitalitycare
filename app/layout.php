@@ -27,6 +27,7 @@ function menu_itens(): array
         ['plantoes', 'Lançamentos', 'lista'],
         ['controle', 'Controle mensal', 'controle'],
         ['fechamento', 'Fechamento convênio', 'controle'],
+        ['folha', 'Folha por profissional', 'lista'],
         ['pagamentos', 'Pagamentos', 'pagar'],
         ['pacientes', 'Pacientes', 'paciente'],
         ['colaboradores', 'Colaboradores', 'equipe'],
@@ -39,7 +40,7 @@ function menu_itens(): array
     $temConvenio = (bool) categorias_ativas('convenio');
     return array_values(array_filter($todos, fn($i) => match ($i[0]) {
         'dados' => eh_admin(),
-        'fechamento' => $temConvenio && pode('fechamento'),
+        'fechamento', 'folha' => $temConvenio && pode('fechamento'),
         default => pode($i[0]),
     }));
 }
@@ -62,7 +63,7 @@ function cabecalho(string $titulo, bool $publico = false): void
 <link rel="apple-touch-icon" href="assets/icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Plantões">
-<link rel="stylesheet" href="assets/app.css?v=18">
+<link rel="stylesheet" href="assets/app.css?v=20">
 </head>
 <body class="<?= $publico ? 'publico' : 'interno' ?>">
 <?php if (!$publico): $u = usuario(); ?>
@@ -123,7 +124,7 @@ function rodape(bool $publico = false): void
   </div>
 </div>
 <?php endif; ?>
-<script src="assets/app.js?v=18"></script>
+<script src="assets/app.js?v=19"></script>
 </body>
 </html>
 <?php

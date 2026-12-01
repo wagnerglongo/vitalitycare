@@ -172,3 +172,20 @@ quantidade × unitário, vale o total da folha e a linha aparece em "Conferir". 
 
 - Pela tela: Dados e LGPD → Importar folha (administrador), com prévia antes de gravar.
 - Pelo terminal: `php database/importar-folha.php FOLHA.xlsx` (prévia), `--gravar`, `--gravar --lancar=2026-11`.
+
+## Fechamentos da clínica (v9)
+
+Criados automaticamente (pelo nome, só se não existirem), todos com mês fechado (dia 1 ao último dia):
+
+| Categoria | Profissional recebe | Lançamento |
+|---|---|---|
+| Fisio particular | 2/3 | pacote (valor cheio) ou sessão avulsa pela tabela; avaliação R$ 55 |
+| Pilates particular | 1/2 | pacote pela tabela (1x a 4x/semana) |
+| Pilates TotalPass | 1/2 | quantidade de aulas × valor fixo por aula (`categorias.valor_aula`, R$ 26,17) |
+
+- `tabela_valores` (categoria, nome, valor, `por_sessao`): preenche o valor no lançamento; "por sessão" multiplica
+  pela quantidade, senão é valor de pacote. O valor continua editável (reajustes, mês reduzido, começo no meio do mês).
+  O nome do item escolhido vai para a observação do lançamento. Editável em Categorias.
+- Substituição: mesma cobertura do Bensaude (pacote ÷ quantidade = unitário; quem cobriu recebe as dele).
+- **Folha por profissional** (`p=folha`): para o mês escolhido, soma a parte de cada profissional em todos os convênios,
+  cada um no seu período (Bensaude 21 a 20, os outros o mês inteiro). É o valor final que a clínica paga.

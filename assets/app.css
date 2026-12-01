@@ -288,3 +288,11 @@ details.cobertura[open] summary{margin-bottom:10px}
 
 .lista-avisos{margin:0 0 14px;padding-left:18px;font-size:.85rem;color:var(--suave)}
 .lista-avisos li{margin:3px 0}
+
+.tabela-valores{border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
+.tabela-valores legend{font-weight:600;padding:0 4px}
+.linha-tabela{display:grid;grid-template-columns:110px auto auto 1fr;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--linha)}
+.linha-tabela > input:first-child{grid-column:1/-1}
+.linha-tabela.inativo input{opacity:.55}
+.linha-tabela label.marcar{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:.8rem;white-space:nowrap}
+.linha-tabela label.marcar input{width:auto;margin:0}

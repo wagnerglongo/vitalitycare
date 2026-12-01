@@ -161,6 +161,12 @@ function ids_categorias_plantao(): string
     return implode(',', array_map('intval', array_keys(array_filter(categorias(), fn($c) => $c['tipo'] === 'plantao')))) ?: '1';
 }
 
+/** Tabela de valores da categoria (pacotes e sessões avulsas). */
+function tabela_valores(int $catId, bool $soAtivos = true): array
+{
+    return q('SELECT * FROM tabela_valores WHERE categoria_id = ?' . ($soAtivos ? ' AND ativo = 1' : '') . ' ORDER BY ordem, id', [$catId])->fetchAll();
+}
+
 /** Parte do profissional: valor bruto x partes / de (ex.: 2/3 no Bensaude). */
 function repasse(array $cat, float $bruto): float
 {

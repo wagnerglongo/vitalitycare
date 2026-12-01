@@ -13,9 +13,10 @@ if (eh_post()) {
     $partes = (int) ($_POST['repasse_partes'] ?? 1);
     $de = (int) ($_POST['repasse_de'] ?? 1);
     $aval = trim($_POST['valor_avaliacao'] ?? '') === '' ? null : para_valor($_POST['valor_avaliacao']);
+    $aula = trim($_POST['valor_aula'] ?? '') === '' ? null : para_valor($_POST['valor_aula']);
     $ativo = $cid && !isset($_POST['ativo']) ? 0 : 1;
     if ($tipo === 'plantao') {
-        [$dia, $partes, $de, $aval] = [0, 1, 1, null];
+        [$dia, $partes, $de, $aval, $aula] = [0, 1, 1, null, null];
     }
 
     if (mb_strlen($nome) < 2) {
@@ -27,17 +28,43 @@ if (eh_post()) {
     } elseif ($cid === 1 && !$ativo) {
         aviso('A categoria Plantões não pode ser desativada.', 'erro');
     } else {
-        $par = [$nome, $tipo, $dia ?: null, $partes, $de, $aval, $ativo];
+        $par = [$nome, $tipo, $dia ?: null, $partes, $de, $aval, $aula, $ativo];
         if ($cid && isset(categorias()[$cid])) {
-            q('UPDATE categorias SET nome=?, tipo=?, dia_fechamento=?, repasse_partes=?, repasse_de=?, valor_avaliacao=?, ativo=? WHERE id=?', [...$par, $cid]);
+            q('UPDATE categorias SET nome=?, tipo=?, dia_fechamento=?, repasse_partes=?, repasse_de=?, valor_avaliacao=?, valor_aula=?, ativo=? WHERE id=?', [...$par, $cid]);
+            salvar_tabela_valores($cid, $_POST['itens'] ?? []);
             auditar('editou', 'categoria', $cid, "Editou a categoria $nome (" . ($tipo === 'convenio' ? "fechamento dia $dia, repasse $partes/$de" . ($aval ? ', avaliação ' . dinheiro($aval) : '') : 'plantões') . ')');
             aviso('Categoria atualizada. Lançamentos já feitos mantêm os valores que tinham.');
         } else {
-            q('INSERT INTO categorias (nome, tipo, dia_fechamento, repasse_partes, repasse_de, valor_avaliacao, ativo, criado_em) VALUES (?,?,?,?,?,?,?,?)', [...$par, date('Y-m-d H:i:s')]);
-            auditar('criou', 'categoria', (int) db()->lastInsertId(), "Cadastrou a categoria $nome");
+            q('INSERT INTO categorias (nome, tipo, dia_fechamento, repasse_partes, repasse_de, valor_avaliacao, valor_aula, ativo, criado_em) VALUES (?,?,?,?,?,?,?,?,?)', [...$par, date('Y-m-d H:i:s')]);
+            $cid = (int) db()->lastInsertId();
+            salvar_tabela_valores($cid, $_POST['itens'] ?? []);
+            auditar('criou', 'categoria', $cid, "Cadastrou a categoria $nome");
             aviso('Categoria cadastrada.');
         }
         redirecionar('categorias');
+    }
+}
+
+/** Grava a tabela de valores do formulário: altera os itens existentes e cria os novos (linhas com nome e valor). */
+function salvar_tabela_valores(int $catId, array $itens): void
+{
+    $atuais = array_column(tabela_valores($catId, false), null, 'id');
+    $ordem = 0;
+    foreach ($itens as $chave => $it) {
+        $nome = trim((string) ($it['nome'] ?? ''));
+        $valor = trim((string) ($it['valor'] ?? '')) === '' ? null : para_valor($it['valor']);
+        $porSessao = !empty($it['por_sessao']) ? 1 : 0;
+        $ativo = !empty($it['ativo']) ? 1 : 0;
+        $ordem++;
+        if (isset($atuais[(int) $chave])) {
+            if ($nome === '' || $valor === null) {
+                q('UPDATE tabela_valores SET ativo = 0 WHERE id = ?', [(int) $chave]);
+                continue;
+            }
+            q('UPDATE tabela_valores SET nome=?, valor=?, por_sessao=?, ordem=?, ativo=? WHERE id=? AND categoria_id=?', [mb_substr($nome, 0, 80), $valor, $porSessao, $ordem, $ativo, (int) $chave, $catId]);
+        } elseif ($nome !== '' && $valor !== null) {
+            q('INSERT INTO tabela_valores (categoria_id, nome, valor, por_sessao, ordem, ativo) VALUES (?,?,?,?,?,1)', [$catId, mb_substr($nome, 0, 80), $valor, $porSessao, $ordem]);
+        }
     }
 }
 
@@ -45,7 +72,7 @@ $uso = [];
 foreach (q('SELECT categoria_id, COUNT(*) AS n FROM plantoes GROUP BY categoria_id')->fetchAll() as $r) {
     $uso[(int) $r['categoria_id']] = (int) $r['n'];
 }
-$c = $editando ?? ['id' => 0, 'nome' => '', 'tipo' => 'convenio', 'dia_fechamento' => 20, 'repasse_partes' => 2, 'repasse_de' => 3, 'valor_avaliacao' => null, 'ativo' => 1];
+$c = $editando ?? ['id' => 0, 'nome' => '', 'tipo' => 'convenio', 'dia_fechamento' => 0, 'repasse_partes' => 2, 'repasse_de' => 3, 'valor_avaliacao' => null, 'valor_aula' => null, 'ativo' => 1];
 
 cabecalho('Categorias');
 ?>
@@ -72,7 +99,23 @@ cabecalho('Categorias');
         <label>de (total de partes)<input type="number" name="repasse_de" min="1" max="20" value="<?= (int) $c['repasse_de'] ?>"></label>
       </div>
       <small class="dica">Bensaude: 2 de 3 (profissional 2/3, Vitality 1/3). Para 100% ao profissional, use 1 de 1.</small>
-      <label>Valor da avaliação (R$)<input name="valor_avaliacao" inputmode="decimal" placeholder="47,62" value="<?= $c['valor_avaliacao'] !== null ? number_format((float) $c['valor_avaliacao'], 2, ',', '') : '' ?>"></label>
+      <div class="dupla">
+        <label>Valor da avaliação (R$)<input name="valor_avaliacao" inputmode="decimal" placeholder="—" value="<?= $c['valor_avaliacao'] !== null ? number_format((float) $c['valor_avaliacao'], 2, ',', '') : '' ?>"></label>
+        <label>Valor fixo por aula (R$)<input name="valor_aula" inputmode="decimal" placeholder="—" value="<?= ($c['valor_aula'] ?? null) !== null ? number_format((float) $c['valor_aula'], 2, ',', '') : '' ?>"></label>
+      </div>
+      <small class="dica">Avaliação vazia = não tem avaliação. Valor por aula (ex.: TotalPass R$ 26,17): no lançamento só se informa a quantidade.</small>
+      <fieldset class="tabela-valores">
+        <legend>Tabela de valores (pacotes e sessões)</legend>
+        <small class="dica">Aparece no lançamento para preencher o valor. "Por sessão" multiplica pela quantidade; sem marcar é valor de pacote. Para tirar um item, apague o nome.</small>
+        <?php $linhasTab = $c['id'] ? tabela_valores((int) $c['id'], false) : []; foreach ([...$linhasTab, ...array_fill(0, 3, null)] as $n => $t): $k = $t ? $t['id'] : 'novo' . $n; ?>
+          <div class="linha-tabela<?= $t && !$t['ativo'] ? ' inativo' : '' ?>">
+            <input name="itens[<?= $k ?>][nome]" maxlength="80" placeholder="<?= $t ? '' : 'Novo item (ex.: Pacote 2x/semana)' ?>" value="<?= e($t['nome'] ?? '') ?>" aria-label="Nome">
+            <input name="itens[<?= $k ?>][valor]" inputmode="decimal" placeholder="0,00" value="<?= $t ? number_format((float) $t['valor'], 2, ',', '') : '' ?>" aria-label="Valor">
+            <label class="marcar"><input type="checkbox" name="itens[<?= $k ?>][por_sessao]" value="1" <?= !empty($t['por_sessao']) ? 'checked' : '' ?>> por sessão</label>
+            <?php if ($t): ?><label class="marcar"><input type="checkbox" name="itens[<?= $k ?>][ativo]" value="1" <?= $t['ativo'] ? 'checked' : '' ?>> ativo</label><?php endif; ?>
+          </div>
+        <?php endforeach; ?>
+      </fieldset>
     </div>
     <?php if ($editando && (int) $c['id'] !== 1): ?>
       <label class="marcar"><input type="checkbox" name="ativo" <?= $c['ativo'] ? 'checked' : '' ?>> Ativa (aparece no lançamento)</label>
@@ -92,7 +135,7 @@ cabecalho('Categorias');
         <td><?= e($x['nome']) ?></td>
         <td><?php if (eh_convenio($x)): ?>
           Convênio · <?= (int) $x['dia_fechamento'] ? 'fecha dia ' . ((int) $x['dia_fechamento'] + 1) . ' a ' . (int) $x['dia_fechamento'] : 'mês inteiro' ?>
-          · profissional <?= e(repasse_texto($x)) ?><?= $x['valor_avaliacao'] !== null ? ' · avaliação ' . dinheiro($x['valor_avaliacao']) : '' ?>
+          · profissional <?= e(repasse_texto($x)) ?><?= $x['valor_avaliacao'] !== null ? ' · avaliação ' . dinheiro($x['valor_avaliacao']) : '' ?><?= ($x['valor_aula'] ?? null) !== null ? ' · aula ' . dinheiro($x['valor_aula']) : '' ?><?= ($n = count(tabela_valores((int) $x['id']))) ? " · $n valores na tabela" : '' ?>
         <?php else: ?>Plantões · quantidade × valor unitário<?php endif; ?></td>
         <td class="num"><?= $uso[(int) $x['id']] ?? 0 ?></td>
         <td><span class="selo <?= $x['ativo'] ? 'pago' : 'neutro' ?>"><?= $x['ativo'] ? 'Ativa' : 'Inativa' ?></span></td>
