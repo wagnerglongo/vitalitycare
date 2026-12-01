@@ -139,7 +139,7 @@ function seletor_busca(string $campo, string $titulo, string $placeholder, array
     <?php foreach ($itens as $it): $marcado = (string) $selecionado === (string) $it['id']; ?>
       <label data-nome="<?= e(mb_strtolower($it['nome'])) ?>" class="extra" <?= $marcado ? '' : 'hidden' ?>>
         <input type="radio" name="<?= $campo ?>_id" value="<?= $it['id'] ?>" <?= isset($it['valor_plantao']) ? 'data-valor="' . number_format((float) $it['valor_plantao'], 2, '.', '') . '"' : '' ?> <?= $marcado ? 'checked' : '' ?> required>
-        <span><?= e($it['nome']) ?><?php if (!empty($it['banco'])): ?><small><?= e($it['banco']) ?></small><?php endif; ?></span>
+        <span><?= e($it['nome']) ?><?php if (!empty($it['banco']) || !empty($it['detalhe'])): ?><small><?= e($it['banco'] ?? $it['detalhe']) ?></small><?php endif; ?></span>
       </label>
     <?php endforeach; ?>
     <p class="dica largura-total sem-resultado" hidden>Nenhum cadastro com esse nome. Use "Novo <?= $campo ?>".</p>
@@ -165,13 +165,19 @@ function seletor_busca(string $campo, string $titulo, string $placeholder, array
 /** Abas no topo do lançamento para escolher a categoria (só aparece quando há convênios). */
 function seletor_categoria(int $atual): void
 {
-    $ativas = categorias_ativas();
-    if (count($ativas) < 2) {
+    // Uma aba "Plantões" para todas as categorias de plantão (o convênio do paciente vem do cadastro dele)
+    // e uma aba para cada convênio com regra própria (ex.: Bensaude).
+    $abas = [1 => 'Plantões'];
+    foreach (categorias_ativas('convenio') as $c) {
+        $abas[(int) $c['id']] = $c['nome'];
+    }
+    if (count($abas) < 2) {
         return;
     }
+    $ativa = eh_convenio(categoria($atual)) ? $atual : 1;
     echo '<nav class="abas categorias-abas">';
-    foreach ($ativas as $c) {
-        printf('<a href="%s" class="%s">%s</a>', e(url('plantao', ['cat' => $c['id']])), (int) $c['id'] === $atual ? 'ativo' : '', e($c['nome']));
+    foreach ($abas as $id => $nome) {
+        printf('<a href="%s" class="%s">%s</a>', e(url('plantao', ['cat' => $id])), $id === $ativa ? 'ativo' : '', e($nome));
     }
     echo '</nav>';
 }

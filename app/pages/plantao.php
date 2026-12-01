@@ -152,6 +152,7 @@ if (eh_post()) {
             q('UPDATE plantoes SET paciente_id=?, colaborador_id=?, data=?, quantidade=?, valor_unitario=?, valor=?, valor_padrao=?, observacao=?,
                 pago=?, pago_em=?, pago_por=?, adiantado_por=?, ressarcido=?, ressarcido_em=?, ressarcido_por=?, editado_por=?, editado_em=? WHERE id=?',
                 [$pl['paciente_id'], $pl['colaborador_id'], $pl['data'], $pl['quantidade'], $pl['valor_unitario'], $pl['valor'], $padraoFinal, cifrar($obs), ...$pg, ...[$eu, $agora, $id]]);
+            q('UPDATE plantoes SET categoria_id = (SELECT categoria_id FROM pacientes WHERE pacientes.id = plantoes.paciente_id) WHERE id = ?', [$id]);
             $mudou = [];
             $comparar = [
                 'paciente' => [$original['paciente'], $paciente['nome']],
@@ -174,6 +175,7 @@ if (eh_post()) {
             redirecionar('plantoes');
         }
 
+        $catId = (int) (q('SELECT categoria_id FROM pacientes WHERE id = ?', [$pl['paciente_id']])->fetchColumn() ?: 1);
         q('INSERT INTO plantoes (paciente_id, colaborador_id, categoria_id, data, turno, quantidade, valor_unitario, valor, valor_padrao, observacao,
             pago, pago_em, pago_por, adiantado_por, ressarcido, ressarcido_em, ressarcido_por, criado_por, criado_em)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -186,7 +188,14 @@ if (eh_post()) {
     }
 }
 
-$pacientes = q('SELECT id, nome, valor_plantao FROM pacientes WHERE (ativo = 1 AND categoria_id = ?) OR id = ? ORDER BY nome', [$catId, (int) $pl['paciente_id']])->fetchAll();
+// Todos os pacientes de plantão (de qualquer convênio padrão); o convênio aparece embaixo do nome
+$catsPlantao = ids_categorias_plantao();
+$pacientes = q("SELECT id, nome, valor_plantao, categoria_id FROM pacientes WHERE (ativo = 1 AND categoria_id IN ($catsPlantao)) OR id = ? ORDER BY nome", [(int) $pl['paciente_id']])->fetchAll();
+$variasCategorias = count(array_unique(array_column($pacientes, 'categoria_id'))) > 1;
+foreach ($pacientes as &$pa) {
+    $pa['detalhe'] = $variasCategorias ? categoria((int) $pa['categoria_id'])['nome'] : '';
+}
+unset($pa);
 $colabs = q('SELECT id, nome, banco FROM colaboradores WHERE ativo = 1 OR id = ? ORDER BY nome', [(int) $pl['colaborador_id']])->fetchAll();
 $recentes = $id ? [] : q(SQL_PLANTOES . ' WHERE pl.criado_por = ? ORDER BY pl.criado_em DESC, pl.id DESC LIMIT 5', [$eu])->fetchAll();
 $historico = $id ? q('SELECT a.*, u.nome AS usuario FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario_id
