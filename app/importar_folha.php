@@ -402,3 +402,46 @@ function relatorio_importacao_texto(array $folha, array $rel, bool $gravou, ?str
     }
     return $o;
 }
+
+/**
+ * Importações que lançaram valores e ainda não foram desfeitas, com quantos lançamentos ainda podem ser removidos.
+ * Os lançamentos são reconhecidos pelo usuário e horário da importação, sem valor de convênio.
+ */
+function importacoes_com_lancamentos(): array
+{
+    $lista = [];
+    foreach (q("SELECT * FROM auditoria WHERE entidade = 'folha' AND acao = 'importou' AND descricao LIKE ? ORDER BY id DESC", ['%lançamentos de %'])->fetchAll() as $a) {
+        if (!preg_match('/lançamentos de (\d{4}-\d{2})/u', $a['descricao'], $m)) {
+            continue;
+        }
+        if ((int) q("SELECT COUNT(*) FROM auditoria WHERE entidade = 'folha' AND acao = 'desfez' AND entidade_id = ?", [$a['id']])->fetchColumn()) {
+            continue;
+        }
+        [$where, $par] = filtro_lancamentos_importados($a, $m[1]);
+        $c = q("SELECT COUNT(*) AS n, COALESCE(SUM(valor), 0) AS total, COALESCE(SUM(CASE WHEN pago = 1 OR editado_em IS NOT NULL THEN 1 ELSE 0 END), 0) AS mexidos
+            FROM plantoes WHERE $where", $par)->fetch();
+        $lista[] = ['auditoria' => $a, 'mes' => $m[1], 'n' => (int) $c['n'], 'total' => (float) $c['total'], 'mexidos' => (int) $c['mexidos']];
+    }
+    return $lista;
+}
+
+function filtro_lancamentos_importados(array $auditoria, string $mes): array
+{
+    $fim = $auditoria['criado_em'];
+    $ini = date('Y-m-d H:i:s', strtotime($fim) - 900);
+    return ['criado_por = ? AND criado_em BETWEEN ? AND ? AND data = ? AND valor_bruto IS NULL',
+        [(int) $auditoria['usuario_id'], $ini, $fim, date('Y-m-t', strtotime("$mes-01"))]];
+}
+
+/** Remove os lançamentos de uma importação (os já pagos ou editados ficam). Devolve quantos removeu. */
+function desfazer_lancamentos_importados(int $auditoriaId): int
+{
+    $a = q("SELECT * FROM auditoria WHERE id = ? AND entidade = 'folha' AND acao = 'importou'", [$auditoriaId])->fetch();
+    if (!$a || !preg_match('/lançamentos de (\d{4}-\d{2})/u', $a['descricao'], $m)) {
+        return 0;
+    }
+    [$where, $par] = filtro_lancamentos_importados($a, $m[1]);
+    $n = q("DELETE FROM plantoes WHERE $where AND pago = 0 AND editado_em IS NULL", $par)->rowCount();
+    auditar('desfez', 'folha', $auditoriaId, "Removeu $n lançamentos de {$m[1]} que vieram da importação da folha (pacientes e colaboradores mantidos)");
+    return $n;
+}

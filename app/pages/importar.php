@@ -17,6 +17,12 @@ if (eh_post() && ($_POST['acao'] ?? '') === 'cancelar') {
     redirecionar('importar');
 }
 
+if (eh_post() && ($_POST['acao'] ?? '') === 'desfazer') {
+    $n = desfazer_lancamentos_importados((int) ($_POST['importacao'] ?? 0));
+    aviso("$n lançamentos da importação removidos. Pacientes e colaboradores continuam cadastrados.");
+    redirecionar('importar');
+}
+
 if (eh_post() && ($_POST['acao'] ?? '') === 'enviar') {
     $up = $_FILES['arquivo'] ?? null;
     $mes = !empty($_POST['lancar']) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) ($_POST['mes'] ?? '')) ? $_POST['mes'] : null;
@@ -40,7 +46,7 @@ if ($sessao && is_file($sessao['arquivo'])) {
         if (!$folha['abas']) {
             throw new RuntimeException('Não encontrei blocos "PACIENTE:" nesta planilha. Ela está no formato da Folha Equipe Multi?');
         }
-        $jaLancado = $sessao['mes'] && (int) q('SELECT COUNT(*) FROM auditoria WHERE entidade = ? AND descricao LIKE ?', ['folha', "%lançamentos de {$sessao['mes']}%"])->fetchColumn();
+        $jaLancado = $sessao['mes'] && in_array($sessao['mes'], array_column(importacoes_com_lancamentos(), 'mes'), true);
         if (eh_post() && ($_POST['acao'] ?? '') === 'gravar') {
             if ($jaLancado && empty($_POST['de_novo'])) {
                 aviso("Os valores de " . mes_ref($sessao['mes'] . '-01') . ' já foram importados. Marque "lançar de novo" se quiser mesmo duplicar.', 'erro');
@@ -79,6 +85,15 @@ cabecalho('Importar folha');
   <small class="dica">Use para conferir um mês fechado no sistema. Convênios com fechamento próprio (Bensaude) não recebem valores.</small>
   <div class="acoes"><button class="btn primario">Ver prévia</button></div>
 </form>
+<?php foreach (importacoes_com_lancamentos() as $imp): if (!$imp['n']) { continue; } ?>
+<form method="post" class="painel estreito">
+  <?= csrf() ?><input type="hidden" name="acao" value="desfazer"><input type="hidden" name="importacao" value="<?= (int) $imp['auditoria']['id'] ?>">
+  <h2>Valores importados de <?= e(mes_ref($imp['mes'] . '-01')) ?></h2>
+  <p><b><?= $imp['n'] ?></b> lançamentos (<?= dinheiro($imp['total']) ?>) vieram da importação de <?= data_hora_br($imp['auditoria']['criado_em']) ?> e aparecem em Pagamentos como a pagar.</p>
+  <?php if ($imp['mexidos']): ?><p class="dica"><?= $imp['mexidos'] ?> deles já foram pagos ou editados e não serão removidos.</p><?php endif; ?>
+  <button class="btn perigo" data-confirmar="Remover os <?= $imp['n'] - $imp['mexidos'] ?> lançamentos importados? Pacientes e colaboradores continuam cadastrados.">Remover estes lançamentos</button>
+</form>
+<?php endforeach; ?>
 <?php else: ?>
 <section class="painel">
   <h2><?= $gravou ? 'Importado' : 'Prévia' ?> · <?= e($sessao['nome'] ?? 'folha') ?><?= $sessao['mes'] ?? null ? ' · valores de ' . e(mes_ref($sessao['mes'] . '-01')) : '' ?></h2>

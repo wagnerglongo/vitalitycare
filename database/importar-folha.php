@@ -34,7 +34,7 @@ $admin = (int) q("SELECT id FROM usuarios WHERE perfil = 'admin' AND ativo = 1 O
 if ($gravar && !$admin) {
     exit("Crie o primeiro usuário administrador antes de importar.\n");
 }
-if ($gravar && $mes && (int) q('SELECT COUNT(*) FROM auditoria WHERE entidade = ? AND descricao LIKE ?', ['folha', "%lançamentos de $mes%"])->fetchColumn()
+if ($gravar && $mes && in_array($mes, array_column(importacoes_com_lancamentos(), 'mes'), true)
     && !in_array('--de-novo', $argv, true)) {
     exit("Os lançamentos de $mes já foram importados antes. Para lançar de novo (vai duplicar), acrescente --de-novo.\n");
 }
