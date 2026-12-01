@@ -49,6 +49,13 @@ cabecalho($verTudo ? 'Lançamentos' : 'Meus lançamentos');
       <?php foreach ($colabs as $x): ?><option value="<?= $x['id'] ?>" <?= $f['colaborador'] === (int) $x['id'] ? 'selected' : '' ?>><?= e($x['nome']) ?></option><?php endforeach; ?>
     </select>
   </label>
+  <?php if (count(categorias()) > 1): ?>
+  <label>Categoria
+    <select name="categoria"><option value="">Todas</option>
+      <?php foreach (categorias() as $c): ?><option value="<?= $c['id'] ?>" <?= $f['categoria'] === (int) $c['id'] ? 'selected' : '' ?>><?= e($c['nome']) ?></option><?php endforeach; ?>
+    </select>
+  </label>
+  <?php endif; ?>
   <label>Situação
     <select name="status">
       <option value="">Todas</option>
@@ -76,11 +83,11 @@ cabecalho($verTudo ? 'Lançamentos' : 'Meus lançamentos');
   <?php foreach ($linhas as $l): $fora = fora_do_padrao($l); [$cl, $tx] = situacao($l); ?>
     <tr>
       <td data-rotulo="Mês" title="Lançado em <?= e(data_hora_br($l['criado_em'])) ?>"><?= e(mes_ref($l['data'])) ?></td>
-      <td data-rotulo="Paciente"><?= e($l['paciente']) ?></td>
+      <td data-rotulo="Paciente"><?= e($l['paciente']) ?><?php if (lancamento_convenio($l)): ?><small class="obs"><?= e(rotulo_convenio($l)) ?></small><?php endif; ?></td>
       <td data-rotulo="Colaborador"><?= e($l['colaborador']) ?></td>
       <td data-rotulo="Qtd." class="num"><?= qtd_plantoes($l) ?></td>
       <td data-rotulo="Unitário" class="num"><?= dinheiro(valor_unitario($l)) ?></td>
-      <td data-rotulo="Total" class="num <?= $fora ? 'fora-padrao' : '' ?>" <?= $fora ? 'title="Diferente do valor padrão (' . dinheiro($l['valor_padrao']) . ')"' : '' ?>><?= dinheiro($l['valor']) ?></td>
+      <td data-rotulo="Total" class="num <?= $fora ? 'fora-padrao' : '' ?>" <?= $fora ? 'title="Diferente do valor padrão (' . dinheiro($l['valor_padrao']) . ')"' : '' ?>><?= dinheiro($l['valor']) ?><?php if (lancamento_convenio($l)): ?><small class="obs"><?= e(repasse_texto(categoria((int) $l['categoria_id']))) ?> de <?= dinheiro($l['valor_bruto']) ?></small><?php endif; ?></td>
       <td data-rotulo="Situação">
         <?php if ($podePagar && !$l['adiantado_por']): ?>
           <form method="post" class="em-linha"><?= csrf() ?><input type="hidden" name="voltar" value="<?= e($voltar) ?>">

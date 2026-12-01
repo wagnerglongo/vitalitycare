@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 
 const BACKUP_MAGICO = "PLTBKP1\n";
-const BACKUP_TABELAS = ['sistema', 'usuarios', 'colaboradores', 'pacientes', 'plantoes', 'auditoria'];
+const BACKUP_TABELAS = ['sistema', 'categorias', 'usuarios', 'colaboradores', 'pacientes', 'plantoes', 'auditoria'];
 
 function pasta_backup(): string
 {
@@ -93,6 +93,7 @@ function restaurar_backup(string $arquivo): int
                 $n++;
             }
         }
+        semear_categorias(); // backup antigo, de antes das categorias
         db()->commit();
     } catch (Throwable $e) {
         db()->rollBack();

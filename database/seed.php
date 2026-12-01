@@ -134,6 +134,32 @@ foreach ($grupos as $g) {
         [$g['criado_por'], 'lançou', 'plantao', (int) db()->lastInsertId(), sprintf('Lançou %s · %s · %s · %d × %s = %s', $g['paciente'], $g['colaborador'],
          mes_ref($g['data']), $g['qtd'], dinheiro($unit), dinheiro($total)), '127.0.0.1', $g['criado_em']]);
 }
+// Convênio Bensaude (categoria 2): fisioterapeutas, pacientes e o último fechamento (dia 21 ao 20)
+$bens = categoria(2);
+$fisios = [];
+foreach (['Ana Lúcia Teixeira', 'Beatriz Rangel', 'Camila Duarte'] as $nome) {
+    q('INSERT INTO colaboradores (nome, pix, ativo, criado_em) VALUES (?,?,1,?)', [$nome, mb_strtolower(explode(' ', $nome)[0]) . '@fisio.demo', $agora]);
+    $fisios[] = (int) db()->lastInsertId();
+}
+$pacBens = [];
+foreach (['Elijane Souza', 'Rogério Batista', 'Maria das Dores', 'Valter Gomes', 'Iracema Lopes', 'Paulo Henrique Dias'] as $nome) {
+    q('INSERT INTO pacientes (nome, categoria_id, valor_plantao, ativo, criado_em) VALUES (?,2,0,1,?)', [$nome, $agora]);
+    $pacBens[] = (int) db()->lastInsertId();
+}
+$fech = date('Y-m', strtotime(mes_do_fechamento($bens, date('Y-m-d')) . '-01 -1 month'));
+$dataFech = periodo_fechamento($bens, $fech)[1];
+// [fisio, paciente, tipo, quantidade, valor total do analítico]
+$atend = [[0, 0, 'S', 6, 197.05], [0, 1, 'S', 8, 262.72], [0, 2, 'S', 10, 328.40], [0, 3, 'A', 2, 95.24], [0, 4, 'S', 7, 229.88],
+          [1, 3, 'S', 9, 295.56], [1, 4, 'A', 1, 47.62], [1, 5, 'S', 12, 394.08], [1, 1, 'S', 1, 32.84],
+          [2, 5, 'A', 1, 47.62], [2, 2, 'S', 4, 131.36]];
+$admin = $uids[0];
+foreach ($atend as [$f, $pi, $tp, $qt, $tot]) {
+    q('INSERT INTO plantoes (paciente_id, colaborador_id, categoria_id, data, turno, quantidade, valor_unitario, valor_bruto, valor, valor_padrao,
+        observacao, pago, criado_por, criado_em) VALUES (?,?,2,?,?,?,?,?,?,0,?,0,?,?)',
+        [$pacBens[$pi], $fisios[$f], $dataFech, $tp, $qt, round($tot / $qt, 2), $tot, repasse($bens, $tot),
+         $f === 1 && $pi === 1 ? 'Cobertura de Ana Lúcia Teixeira.' : null, $admin, $agora]);
+}
+$n += count($atend);
 cifrar_campos_existentes();
 echo "Demonstração criada: " . count($usuarios) . " usuários, " . count($colaboradores) . " colaboradores, " . count($pacientes) . " pacientes, $n plantões.\n";
 echo "Login: admin@demo.com / demo1234\n";

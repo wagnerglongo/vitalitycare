@@ -68,10 +68,10 @@ if ($tipo === 'lancamentos') {
     $f = filtros_plantoes();
     $linhas = array_reverse(buscar_plantoes($f));
     $x->aba('Lançamentos');
-    foreach ([12, 28, 28, 8, 14, 14, 30, 24, 30] as $i => $w) {
+    foreach ([12, 28, 28, 8, 14, 14, 30, 24, 30, 22, 16] as $i => $w) {
         $x->largura($i + 1, $w);
     }
-    foreach (['Mês', 'Paciente', 'Colaborador', 'Qtd.', 'Valor unitário', 'Total', 'Situação', 'Lançado por', 'Observação'] as $i => $t) {
+    foreach (['Mês', 'Paciente', 'Colaborador', 'Qtd.', 'Valor unitário', 'Total', 'Situação', 'Lançado por', 'Observação', 'Categoria', 'Total do convênio'] as $i => $t) {
         $x->celula(1, $i + 1, $t, Xlsx::CABECALHO);
     }
     $l = 2;
@@ -85,6 +85,10 @@ if ($tipo === 'lancamentos') {
         $x->celula($l, 7, situacao($p)[1], Xlsx::TEXTO);
         $x->celula($l, 8, (string) ($p['criado_nome'] ?? ''), Xlsx::TEXTO);
         $x->celula($l, 9, (string) $p['observacao'], Xlsx::TEXTO);
+        $x->celula($l, 10, lancamento_convenio($p) ? rotulo_convenio($p) : categoria((int) $p['categoria_id'])['nome'], Xlsx::TEXTO);
+        if (lancamento_convenio($p)) {
+            $x->celula($l, 11, (float) $p['valor_bruto'], Xlsx::MOEDA);
+        }
         $l++;
     }
     if ($l > 2) {

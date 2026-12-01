@@ -17,20 +17,11 @@ if (gaveta) {
   });
 }
 
-// Lançamento de plantão
-var formPlantao = document.getElementById('form-plantao');
-if (formPlantao) {
-  var campoValor = document.getElementById('campo-valor');
-  var dica = document.getElementById('dica-valor');
-  var botao = document.getElementById('btn-salvar');
-  var rotuloBotao = botao.textContent;
-
-  var semAcento = function (t) { return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
-  var numero = function (t) { return parseFloat(String(t).replace(/\./g, '').replace(',', '.')); };
-  var brl = function (n) { return n.toFixed(2).replace('.', ','); };
-
+// Busca de paciente e de colaborador (lançamento de plantão e de convênio)
+(function () {
+  var semAcento = function (t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
   // Busca de paciente e de colaborador: os cadastros só aparecem quando o nome é digitado (até 6 por vez)
-  formPlantao.querySelectorAll('.busca-lista').forEach(function (grupo) {
+  document.querySelectorAll('.busca-lista').forEach(function (grupo) {
     var busca = grupo.querySelector('.busca');
     var vazio = grupo.querySelector('.sem-resultado');
     var filtrar = function () {
@@ -52,13 +43,27 @@ if (formPlantao) {
       filtrar();
       var campo = grupo.dataset.campo;
       var escolhido = grupo.querySelector('input[name="' + campo + '"]:checked');
-      var caixa = formPlantao.querySelector('.novo-cadastro[data-novo="' + campo + '"]');
+      var caixa = grupo.closest('form').querySelector('.novo-cadastro[data-novo="' + campo + '"]');
       if (caixa) {
         caixa.hidden = !(escolhido && escolhido.value === 'novo');
         if (!caixa.hidden) { caixa.querySelector('input').focus(); }
       }
     });
   });
+
+})();
+
+// Lançamento de plantão
+var formPlantao = document.getElementById('form-plantao');
+if (formPlantao) {
+  var campoValor = document.getElementById('campo-valor');
+  var dica = document.getElementById('dica-valor');
+  var botao = document.getElementById('btn-salvar');
+  var rotuloBotao = botao.textContent;
+
+  var semAcento = function (t) { return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+  var numero = function (t) { return parseFloat(String(t).replace(/\./g, '').replace(',', '.')); };
+  var brl = function (n) { return n.toFixed(2).replace('.', ','); };
 
   // Quantidade x valor unitário = total. O unitário vem do paciente, enquanto a pessoa não digitar outro.
   var campoQtd = document.getElementById('campo-qtd');
@@ -104,6 +109,91 @@ if (formPlantao) {
   campoQtd.addEventListener('input', conferir);
   conferir();
 }
+
+// Lançamento de convênio (Bensaude): quantidade + valor total do analítico -> unitário e partes
+var formAt = document.getElementById('form-atendimento');
+if (formAt) {
+  (function () {
+    var num = function (t) { return parseFloat(String(t).replace(/\./g, '').replace(',', '.')) || 0; };
+    var brl = function (n) { return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    var partes = parseInt(formAt.dataset.partes, 10) || 1;
+    var de = parseInt(formAt.dataset.de, 10) || 1;
+    var avaliacao = parseFloat(formAt.dataset.avaliacao) || 0;
+    var qtd = document.getElementById('at-qtd');
+    var total = document.getElementById('at-total');
+    var dica = document.getElementById('at-dica');
+    var cob = document.getElementById('at-cobertura');
+    var cobQtd = document.getElementById('at-cobre-qtd');
+    var cobDica = document.getElementById('at-cobre-dica');
+    var tipo = function () { var t = formAt.querySelector('input[name=tipo]:checked'); return t ? t.value : 'S'; };
+    var editado = total.value !== '';
+    var calcular = function () {
+      var q = Math.max(1, parseInt(qtd.value, 10) || 1);
+      if (tipo() === 'A' && avaliacao > 0 && !editado) {
+        total.value = (q * avaliacao).toFixed(2).replace('.', ',');
+      }
+      var t = num(total.value);
+      var unit = Math.round(t / q * 100) / 100;
+      var prof = Math.round(t * partes / de * 100) / 100;
+      document.getElementById('at-unit').textContent = brl(unit);
+      document.getElementById('at-prof').textContent = brl(prof);
+      document.getElementById('at-empresa').textContent = brl(Math.round((t - prof) * 100) / 100);
+      dica.textContent = tipo() === 'A'
+        ? 'Avaliação: ' + q + ' × ' + brl(avaliacao) + '. Pode corrigir se o analítico vier diferente.'
+        : 'Sessão: valor total do paciente no analítico (o unitário é calculado).';
+      if (cob) {
+        cob.hidden = tipo() !== 'S';
+        var c = Math.max(1, parseInt(cobQtd.value, 10) || 1);
+        if (c < q && t > 0) {
+          var vc = Math.round(unit * c * 100) / 100;
+          cobDica.textContent = 'Quem cobriu: ' + c + ' × ' + brl(unit) + ' = ' + brl(vc) + '. Profissional do paciente: ' + (q - c) + ' = ' + brl(Math.round((t - vc) * 100) / 100) + '.';
+        } else {
+          cobDica.textContent = 'As sessões cobertas precisam ser menos que a quantidade total.';
+        }
+      }
+    };
+    formAt.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-qtd]');
+      if (!b) { return; }
+      qtd.value = Math.min(500, Math.max(1, (parseInt(qtd.value, 10) || 1) + parseInt(b.dataset.qtd, 10)));
+      calcular();
+    });
+    formAt.addEventListener('change', function (ev) {
+      if (ev.target.name === 'tipo') { editado = false; if (tipo() === 'S') { total.value = ''; } }
+      calcular();
+    });
+    total.addEventListener('input', function () { editado = total.value !== ''; calcular(); });
+    qtd.addEventListener('input', calcular);
+    if (cobQtd) {
+      cobQtd.addEventListener('input', function () {
+        var marcar = cob.querySelector('input[name=cobertura]');
+        if (marcar) { marcar.checked = true; }
+        calcular();
+      });
+      cob.querySelector('select').addEventListener('change', function () { cob.querySelector('input[name=cobertura]').checked = true; });
+    }
+    calcular();
+  })();
+}
+
+// Pacientes e categorias: esconde campos que não se aplicam
+(function () {
+  var sel = document.getElementById('paciente-categoria');
+  var campo = document.querySelector('.so-plantao');
+  if (sel && campo) {
+    var ajustar = function () { campo.hidden = sel.selectedOptions[0].dataset.convenio === '1'; };
+    sel.addEventListener('change', ajustar);
+    ajustar();
+  }
+  var formCat = document.getElementById('form-categoria');
+  if (formCat) {
+    var tipo = formCat.querySelector('select[name=tipo]');
+    var bloco = formCat.querySelector('.so-convenio');
+    var ajustarCat = function () { bloco.hidden = tipo.value !== 'convenio'; };
+    tipo.addEventListener('change', ajustarCat);
+    ajustarCat();
+  }
+})();
 
 // Enviar o formulário ao mudar o campo (filtros de mês/situação) e imprimir,
 // sem JavaScript inline (permite a política de segurança CSP mais restrita)

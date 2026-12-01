@@ -20,6 +20,7 @@ function filtros_plantoes(): array
         'ate' => $ate,
         'paciente' => (int) ($_GET['paciente'] ?? 0),
         'colaborador' => (int) ($_GET['colaborador'] ?? 0),
+        'categoria' => (int) ($_GET['categoria'] ?? 0),
         'status' => in_array($_GET['status'] ?? '', ['pago', 'pendente', 'ressarcir'], true) ? $_GET['status'] : '',
         'criado_por' => pode('ver_tudo') ? 0 : (int) usuario()['id'],
     ];
@@ -29,7 +30,7 @@ function buscar_plantoes(array $f): array
 {
     $sql = SQL_PLANTOES . ' WHERE pl.data BETWEEN ? AND ?';
     $par = [$f['de'], $f['ate']];
-    foreach (['paciente' => 'pl.paciente_id', 'colaborador' => 'pl.colaborador_id', 'criado_por' => 'pl.criado_por'] as $k => $col) {
+    foreach (['paciente' => 'pl.paciente_id', 'colaborador' => 'pl.colaborador_id', 'categoria' => 'pl.categoria_id', 'criado_por' => 'pl.criado_por'] as $k => $col) {
         if (!empty($f[$k])) {
             $sql .= " AND $col = ?";
             $par[] = $f[$k];
@@ -49,10 +50,11 @@ function buscar_plantoes(array $f): array
 function controle_do_mes(string $ini, string $fim): array
 {
     $blocos = [];
-    foreach (q('SELECT id, nome, valor_plantao, valor_noturno, valor_meio_diurno, valor_meio_noturno, horas_padrao FROM pacientes WHERE ativo = 1 ORDER BY nome')->fetchAll() as $pa) {
+    foreach (q('SELECT id, nome, valor_plantao, valor_noturno, valor_meio_diurno, valor_meio_noturno, horas_padrao FROM pacientes WHERE ativo = 1 AND categoria_id IN (' . ids_categorias_plantao() . ') ORDER BY nome')->fetchAll() as $pa) {
         $blocos[$pa['id']] = $pa + ['linhas' => [], 'total' => 0.0];
     }
-    foreach (q(SQL_PLANTOES . ' WHERE pl.data BETWEEN ? AND ? ORDER BY co.nome, pl.id', [$ini, $fim])->fetchAll() as $l) {
+    $cats = ids_categorias_plantao();
+    foreach (q(SQL_PLANTOES . " WHERE pl.categoria_id IN ($cats) AND pl.data BETWEEN ? AND ? ORDER BY co.nome, pl.id", [$ini, $fim])->fetchAll() as $l) {
         $pid = $l['paciente_id'];
         if (!isset($blocos[$pid])) { // paciente inativo com plantões no mês
             $pa = q('SELECT id, nome, valor_plantao, valor_noturno, valor_meio_diurno, valor_meio_noturno, horas_padrao FROM pacientes WHERE id = ?', [$pid])->fetch();
@@ -100,6 +102,10 @@ function pode_editar_plantao(array $l): bool
 
 function descrever_plantao(array $l): string
 {
+    if (lancamento_convenio($l)) {
+        return sprintf('%s · %s · %s · %s · %d = %s (profissional %s)', rotulo_convenio($l), $l['paciente'] ?? '', $l['colaborador'] ?? '',
+            mes_ref($l['data']), qtd_plantoes($l), dinheiro($l['valor_bruto']), dinheiro($l['valor']));
+    }
     return sprintf('%s · %s · %s · %s = %s', $l['paciente'] ?? '', $l['colaborador'] ?? '',
         mes_ref($l['data']), qtd_x_valor($l), dinheiro($l['valor']));
 }

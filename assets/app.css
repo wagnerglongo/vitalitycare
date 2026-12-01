@@ -267,3 +267,21 @@ body.publico{background:linear-gradient(160deg,#0d2f2c,#0f766e 70%,#14b8a6);min-
 .contador .btn{min-width:44px;font-size:1.3rem;padding:0 10px}
 .total-plantao{margin:6px 0 4px;font-size:1.05rem;background:var(--cor-clara);padding:10px 12px;border-radius:10px;display:flex;justify-content:space-between}
 .total-plantao b{font-size:1.25rem;color:var(--cor-escura)}
+
+/* ---------- v8: categorias e convênios (Bensaude) ---------- */
+.regra-categoria{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px;max-width:480px}
+.regra-categoria span{background:var(--cor-clara);color:var(--cor-escura);border-radius:99px;padding:4px 12px;font-size:.82rem}
+.calculo-convenio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 14px}
+.calculo-convenio span{background:#f8fafc;border:1px solid var(--linha);border-radius:10px;padding:8px 10px;font-size:.75rem;color:var(--suave);font-weight:600;display:flex;flex-direction:column}
+.calculo-convenio b{font-size:1rem;color:var(--texto)}
+.calculo-convenio span:nth-child(2){border-color:var(--cor);background:var(--cor-clara)}
+.calculo-convenio span:nth-child(2) b{color:var(--cor-escura)}
+details.cobertura{border:1px dashed #cbd5e1;border-radius:12px;padding:10px 12px;margin-bottom:14px}
+details.cobertura summary{cursor:pointer;font-weight:600;color:var(--cor-escura)}
+details.cobertura[open] summary{margin-bottom:10px}
+.bloco tr.subtitulo td{background:#f1f5f9;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--suave);font-weight:700}
+.bloco.fechamento tfoot tr.divisao td{font-weight:600;background:#fff}
+.bloco.fechamento tfoot tr.destaque td{background:var(--cor-clara);color:var(--cor-escura);font-weight:700}
+.bloco.fechamento .bloco-valor b{color:var(--cor-escura)}
+.recentes a span small{display:block}
+@media (max-width:520px){.calculo-convenio{grid-template-columns:1fr 1fr}.calculo-convenio span:nth-child(2){grid-column:span 2;order:-1}}

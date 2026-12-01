@@ -41,8 +41,8 @@ const PERFIS = [
 
 /** O que cada perfil (além do administrador, que pode tudo) acessa. "ver_tudo" = ver lançamentos de todos. */
 const PERMISSOES = [
-    'operador' => ['inicio', 'plantao', 'plantoes', 'controle', 'pagamentos', 'pacientes', 'colaboradores', 'usuarios', 'auditoria', 'conta', 'exportar', 'ver_tudo'],
-    'lancador' => ['inicio', 'plantao', 'plantoes', 'controle', 'pacientes', 'colaboradores', 'usuarios', 'auditoria', 'conta', 'exportar'],
+    'operador' => ['inicio', 'plantao', 'plantoes', 'controle', 'fechamento', 'pagamentos', 'pacientes', 'colaboradores', 'usuarios', 'auditoria', 'conta', 'exportar', 'ver_tudo'],
+    'lancador' => ['inicio', 'plantao', 'plantoes', 'controle', 'fechamento', 'pacientes', 'colaboradores', 'usuarios', 'auditoria', 'conta', 'exportar'],
 ];
 
 function cfg(string $k, $default = null)
@@ -118,6 +118,136 @@ function valor_unitario(array $l): float
 function qtd_x_valor(array $l): string
 {
     return qtd_plantoes($l) . ' × ' . dinheiro(valor_unitario($l));
+}
+
+// ---------- categorias (Plantões e convênios) ----------
+
+/** Tipos de atendimento dos convênios (guardados no campo "turno" do lançamento). */
+const TIPOS_CONVENIO = ['S' => 'Sessão', 'A' => 'Avaliação'];
+
+/** Todas as categorias, por id. */
+function categorias(bool $recarregar = false): array
+{
+    static $lista = null;
+    if ($lista === null || $recarregar) {
+        $lista = [];
+        foreach (q('SELECT * FROM categorias ORDER BY id')->fetchAll() as $c) {
+            $lista[(int) $c['id']] = $c;
+        }
+    }
+    return $lista;
+}
+
+function categoria(int $id): array
+{
+    return categorias()[$id] ?? categorias()[1] ?? ['id' => 1, 'nome' => 'Plantões', 'tipo' => 'plantao', 'dia_fechamento' => null,
+        'repasse_partes' => 1, 'repasse_de' => 1, 'valor_avaliacao' => null, 'ativo' => 1];
+}
+
+function eh_convenio(array $cat): bool
+{
+    return ($cat['tipo'] ?? '') === 'convenio';
+}
+
+/** Categorias ativas de um tipo ('plantao', 'convenio' ou '' para todas). */
+function categorias_ativas(string $tipo = ''): array
+{
+    return array_filter(categorias(), fn($c) => $c['ativo'] && ($tipo === '' || $c['tipo'] === $tipo));
+}
+
+/** Ids das categorias de plantão (o controle mensal mostra só elas). */
+function ids_categorias_plantao(): string
+{
+    return implode(',', array_map('intval', array_keys(array_filter(categorias(), fn($c) => $c['tipo'] === 'plantao')))) ?: '1';
+}
+
+/** Parte do profissional: valor bruto x partes / de (ex.: 2/3 no Bensaude). */
+function repasse(array $cat, float $bruto): float
+{
+    $de = max(1, (int) $cat['repasse_de']);
+    return round($bruto * (int) $cat['repasse_partes'] / $de, 2);
+}
+
+/** "2/3" ou "100%". */
+function repasse_texto(array $cat): string
+{
+    return (int) $cat['repasse_partes'] >= (int) $cat['repasse_de'] ? '100%' : $cat['repasse_partes'] . '/' . $cat['repasse_de'];
+}
+
+/**
+ * Período de fechamento de um mês de referência ('Y-m').
+ * Ex.: dia de fechamento 20, novembro → de 21/10 a 20/11. Sem dia de fechamento = mês inteiro.
+ */
+function periodo_fechamento(array $cat, string $ym): array
+{
+    $ini = "$ym-01";
+    $dia = (int) ($cat['dia_fechamento'] ?? 0);
+    if ($dia < 1 || $dia > 28) {
+        return [$ini, date('Y-m-t', strtotime($ini))];
+    }
+    return [date('Y-m-d', strtotime(date('Y-m-', strtotime("$ini -1 month")) . sprintf('%02d', $dia + 1))), sprintf('%s-%02d', $ym, $dia)];
+}
+
+/** "Novembro/2026 · 21/10 a 20/11" */
+function rotulo_fechamento(array $cat, string $ym): string
+{
+    $t = strtotime("$ym-01");
+    $nome = MESES[(int) date('n', $t)] . '/' . date('Y', $t);
+    if (!(int) ($cat['dia_fechamento'] ?? 0)) {
+        return $nome;
+    }
+    [$a, $b] = periodo_fechamento($cat, $ym);
+    return $nome . ' · ' . date('d/m', strtotime($a)) . ' a ' . date('d/m', strtotime($b));
+}
+
+/** Mês de fechamento em que cai uma data (dia 25/11 com fechamento no dia 20 → dezembro). */
+function mes_do_fechamento(array $cat, string $data): string
+{
+    $dia = (int) ($cat['dia_fechamento'] ?? 0);
+    $t = strtotime($data);
+    if ($dia >= 1 && $dia <= 28 && (int) date('j', $t) > $dia) {
+        return date('Y-m', strtotime(date('Y-m-01', $t) . ' +1 month'));
+    }
+    return date('Y-m', $t);
+}
+
+/**
+ * Fechamento sugerido: o último período já encerrado (o analítico do convênio só chega depois do fechamento).
+ * Ex.: em 01/12, com fechamento no dia 20, sugere novembro (21/10 a 20/11).
+ */
+function fechamento_padrao(array $cat): string
+{
+    return date('Y-m', strtotime(mes_do_fechamento($cat, date('Y-m-d')) . '-01 -1 month'));
+}
+
+/** Fechamentos que podem ser escolhidos no lançamento de convênio: o atual e os 5 anteriores. */
+function meses_fechamento(array $cat, ?string $incluir = null): array
+{
+    $atual = mes_do_fechamento($cat, date('Y-m-d'));
+    $lista = [];
+    for ($i = 0; $i < 6; $i++) {
+        $ym = date('Y-m', strtotime("$atual-01 -$i months"));
+        $lista[$ym] = rotulo_fechamento($cat, $ym);
+    }
+    if ($incluir && !isset($lista[$incluir])) {
+        $lista[$incluir] = rotulo_fechamento($cat, $incluir);
+    }
+    return $lista;
+}
+
+/** O lançamento é de convênio (tem valor bruto do analítico)? */
+function lancamento_convenio(array $l): bool
+{
+    return isset($l['valor_bruto']) && $l['valor_bruto'] !== null && $l['valor_bruto'] !== '';
+}
+
+/** "Bensaude · Sessão" para lançamentos de convênio; vazio para plantões. */
+function rotulo_convenio(array $l): string
+{
+    if (!lancamento_convenio($l)) {
+        return '';
+    }
+    return categoria((int) ($l['categoria_id'] ?? 1))['nome'] . ' · ' . (TIPOS_CONVENIO[$l['turno']] ?? 'Sessão');
 }
 
 /** Mês de referência do lançamento, ex.: "Nov/2026". */

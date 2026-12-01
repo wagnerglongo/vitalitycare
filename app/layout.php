@@ -26,15 +26,22 @@ function menu_itens(): array
         ['plantao', 'Lançar', 'mais'],
         ['plantoes', 'Lançamentos', 'lista'],
         ['controle', 'Controle mensal', 'controle'],
+        ['fechamento', 'Fechamento convênio', 'controle'],
         ['pagamentos', 'Pagamentos', 'pagar'],
         ['pacientes', 'Pacientes', 'paciente'],
         ['colaboradores', 'Colaboradores', 'equipe'],
         ['usuarios', 'Usuários', 'chave'],
         ['auditoria', 'Auditoria', 'auditoria'],
+        ['categorias', 'Categorias', 'lista'],
         ['dados', 'Dados e LGPD', 'chave'],
         ['conta', 'Minha conta', 'conta'],
     ];
-    return array_values(array_filter($todos, fn($i) => $i[0] === 'dados' ? eh_admin() : pode($i[0])));
+    $temConvenio = (bool) categorias_ativas('convenio');
+    return array_values(array_filter($todos, fn($i) => match ($i[0]) {
+        'dados' => eh_admin(),
+        'fechamento' => $temConvenio && pode('fechamento'),
+        default => pode($i[0]),
+    }));
 }
 
 function cabecalho(string $titulo, bool $publico = false): void
@@ -55,7 +62,7 @@ function cabecalho(string $titulo, bool $publico = false): void
 <link rel="apple-touch-icon" href="assets/icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Plantões">
-<link rel="stylesheet" href="assets/app.css?v=16">
+<link rel="stylesheet" href="assets/app.css?v=17">
 </head>
 <body class="<?= $publico ? 'publico' : 'interno' ?>">
 <?php if (!$publico): $u = usuario(); ?>
@@ -116,8 +123,55 @@ function rodape(bool $publico = false): void
   </div>
 </div>
 <?php endif; ?>
-<script src="assets/app.js?v=17"></script>
+<script src="assets/app.js?v=18"></script>
 </body>
 </html>
 <?php
+}
+
+/** Campo de busca + resultados + "novo", usado para paciente e colaborador. */
+function seletor_busca(string $campo, string $titulo, string $placeholder, array $itens, $selecionado, array $extrasNovo, bool $confirmar): void
+{
+    ?>
+  <fieldset class="chips busca-lista" data-campo="<?= $campo ?>_id">
+    <legend><?= $titulo ?></legend>
+    <input type="search" class="busca largura-total" placeholder="🔍 <?= e($placeholder) ?>" autocomplete="off" aria-label="<?= e($placeholder) ?>">
+    <?php foreach ($itens as $it): $marcado = (string) $selecionado === (string) $it['id']; ?>
+      <label data-nome="<?= e(mb_strtolower($it['nome'])) ?>" class="extra" <?= $marcado ? '' : 'hidden' ?>>
+        <input type="radio" name="<?= $campo ?>_id" value="<?= $it['id'] ?>" <?= isset($it['valor_plantao']) ? 'data-valor="' . number_format((float) $it['valor_plantao'], 2, '.', '') . '"' : '' ?> <?= $marcado ? 'checked' : '' ?> required>
+        <span><?= e($it['nome']) ?><?php if (!empty($it['banco'])): ?><small><?= e($it['banco']) ?></small><?php endif; ?></span>
+      </label>
+    <?php endforeach; ?>
+    <p class="dica largura-total sem-resultado" hidden>Nenhum cadastro com esse nome. Use "Novo <?= $campo ?>".</p>
+    <label class="chip-novo largura-total">
+      <input type="radio" name="<?= $campo ?>_id" value="novo" <?= $selecionado === 'novo' ? 'checked' : '' ?>>
+      <span>➕ Novo <?= $campo ?></span>
+    </label>
+  </fieldset>
+  <div class="novo-cadastro" data-novo="<?= $campo ?>_id" <?= $selecionado === 'novo' ? '' : 'hidden' ?>>
+    <label>Nome completo do novo <?= $campo ?>
+      <input name="novo_<?= $campo ?>" maxlength="120" autocomplete="off" value="<?= e($_POST["novo_$campo"] ?? '') ?>">
+    </label>
+    <?php foreach ($extrasNovo as [$nome, $rotulo, $dica]): ?>
+      <label><?= e($rotulo) ?><input name="<?= $nome ?>" maxlength="120" autocomplete="off" value="<?= e($_POST[$nome] ?? '') ?>"><?php if ($dica): ?><small class="dica"><?= e($dica) ?></small><?php endif; ?></label>
+    <?php endforeach; ?>
+    <?php if ($confirmar): ?>
+      <label class="marcar"><input type="checkbox" name="confirmar_<?= $campo ?>" value="1"> É um <?= $campo ?> novo (não é nenhum dos nomes parecidos)</label>
+    <?php endif; ?>
+  </div>
+<?php
+}
+
+/** Abas no topo do lançamento para escolher a categoria (só aparece quando há convênios). */
+function seletor_categoria(int $atual): void
+{
+    $ativas = categorias_ativas();
+    if (count($ativas) < 2) {
+        return;
+    }
+    echo '<nav class="abas categorias-abas">';
+    foreach ($ativas as $c) {
+        printf('<a href="%s" class="%s">%s</a>', e(url('plantao', ['cat' => $c['id']])), (int) $c['id'] === $atual ? 'ativo' : '', e($c['nome']));
+    }
+    echo '</nav>';
 }

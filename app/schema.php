@@ -11,8 +11,11 @@ declare(strict_types=1);
  * Versão 5: horas do plantão (padrão no paciente, ex.: 6h, 12h ou 18h, e exceção no lançamento).
  * Versão 6: tipo de conta do colaborador (corrente ou poupança).
  * Versão 7 (VitalityCare): lançamento por quantidade de plantões x valor unitário, sem data e sem turno.
+ * Versão 8 (VitalityCare): categorias (Plantões e convênios como o Bensaude), com período de fechamento,
+ *           repasse ao profissional (ex.: 2/3) e valor da avaliação; lançamento de convênio guarda o
+ *           valor bruto do analítico (valor_bruto) e o valor do profissional (valor).
  */
-const VERSAO_BANCO = 7;
+const VERSAO_BANCO = 8;
 
 function tabela_tem_coluna(string $tabela, string $coluna): bool
 {
@@ -66,11 +69,18 @@ function garantir_banco(): void
         adicionar_coluna_se_faltar('plantoes', 'valor_unitario', 'DECIMAL(10,2) NULL');
         db()->exec('UPDATE plantoes SET valor_unitario = valor WHERE valor_unitario IS NULL');
     }
+    if ($versaoAntes > 0 && $versaoAntes < 8) {
+        adicionar_coluna_se_faltar('plantoes', 'categoria_id', 'INT NOT NULL DEFAULT 1');
+        adicionar_coluna_se_faltar('plantoes', 'valor_bruto', 'DECIMAL(10,2) NULL');
+        adicionar_coluna_se_faltar('pacientes', 'categoria_id', 'INT NOT NULL DEFAULT 1');
+    }
+    semear_categorias();
     cifrar_campos_existentes();
     foreach ([
         'CREATE INDEX idx_plt_data ON plantoes (data)',
         'CREATE INDEX idx_plt_colab ON plantoes (colaborador_id)',
         'CREATE INDEX idx_plt_criado ON plantoes (criado_por)',
+        'CREATE INDEX idx_plt_cat ON plantoes (categoria_id, data)',
         'CREATE INDEX idx_aud_data ON auditoria (criado_em)',
         'CREATE INDEX idx_tent_ip ON tentativas_login (ip, criado_em)',
         'CREATE INDEX idx_tent_email ON tentativas_login (email, criado_em)',
@@ -118,9 +128,21 @@ function criar_tabelas(): void
         ativo TINYINT NOT NULL DEFAULT 1,
         criado_em DATETIME NOT NULL
     )$fim");
+    db()->exec("CREATE TABLE IF NOT EXISTS categorias (
+        id $id,
+        nome VARCHAR(60) NOT NULL,
+        tipo VARCHAR(10) NOT NULL DEFAULT 'plantao',
+        dia_fechamento TINYINT NULL,
+        repasse_partes TINYINT NOT NULL DEFAULT 1,
+        repasse_de TINYINT NOT NULL DEFAULT 1,
+        valor_avaliacao DECIMAL(10,2) NULL,
+        ativo TINYINT NOT NULL DEFAULT 1,
+        criado_em DATETIME NOT NULL
+    )$fim");
     db()->exec("CREATE TABLE IF NOT EXISTS pacientes (
         id $id,
         nome VARCHAR(120) NOT NULL,
+        categoria_id INT NOT NULL DEFAULT 1,
         valor_plantao DECIMAL(10,2) NOT NULL DEFAULT 0,
         valor_noturno DECIMAL(10,2) NULL,
         valor_meio_diurno DECIMAL(10,2) NULL,
@@ -134,11 +156,13 @@ function criar_tabelas(): void
         id $id,
         paciente_id $ref NOT NULL,
         colaborador_id $ref NOT NULL,
+        categoria_id INT NOT NULL DEFAULT 1,
         data DATE NOT NULL,
         turno VARCHAR(2) NOT NULL,
         horas TINYINT NULL,
         quantidade INT NOT NULL DEFAULT 1,
         valor_unitario DECIMAL(10,2) NULL,
+        valor_bruto DECIMAL(10,2) NULL,
         valor DECIMAL(10,2) NOT NULL,
         valor_padrao DECIMAL(10,2) NOT NULL DEFAULT 0,
         observacao TEXT NULL,
@@ -229,4 +253,19 @@ function adicionar_coluna_se_faltar(string $tabela, string $coluna, string $defi
     if (!in_array($coluna, array_map('strtolower', array_column($cols, $sqlite ? 'name' : 'Field')), true)) {
         db()->exec("ALTER TABLE $tabela ADD COLUMN $coluna $definicao");
     }
+}
+
+/**
+ * Categorias iniciais: 1 = Plantões (como sempre funcionou) e 2 = Bensaude
+ * (fechamento do dia 21 ao dia 20, fisioterapeuta recebe 2 de 3 partes, avaliação R$ 47,62).
+ */
+function semear_categorias(): void
+{
+    if ((int) db()->query('SELECT COUNT(*) FROM categorias')->fetchColumn() > 0) {
+        return;
+    }
+    $agora = date('Y-m-d H:i:s');
+    $ins = 'INSERT INTO categorias (id, nome, tipo, dia_fechamento, repasse_partes, repasse_de, valor_avaliacao, ativo, criado_em) VALUES (?,?,?,?,?,?,?,1,?)';
+    q($ins, [1, 'Plantões', 'plantao', null, 1, 1, null, $agora]);
+    q($ins, [2, 'Bensaude', 'convenio', 20, 2, 3, 47.62, $agora]);
 }

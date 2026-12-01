@@ -21,6 +21,20 @@ if ($id) {
     $pl = $original;
 }
 
+// Categoria: plantões (esta tela) ou convênio (tela de atendimentos, ex.: Bensaude)
+$catId = $original ? (int) $original['categoria_id'] : (int) ($_GET['cat'] ?? ($_SESSION['ultima_categoria'] ?? 1));
+if (!isset(categorias()[$catId]) || (!$original && !categorias()[$catId]['ativo'])) {
+    $catId = 1;
+}
+$cat = categoria($catId);
+if (!$original) {
+    $_SESSION['ultima_categoria'] = $catId;
+}
+if (eh_convenio($cat)) {
+    require __DIR__ . '/atendimento.php';
+    return;
+}
+
 /** Situação atual do pagamento, no formato do campo do formulário. */
 $pagamentoAtual = function (array $p) use ($eu): string {
     if (!$p['pago']) {
@@ -101,7 +115,7 @@ if (eh_post()) {
         $agora = date('Y-m-d H:i:s');
         if (!empty($novos['paciente'])) {
             // o valor unitário informado vira o valor padrão do paciente
-            q('INSERT INTO pacientes (nome, valor_plantao, ativo, criado_em) VALUES (?,?,1,?)', [$novos['paciente'], $pl['valor_unitario'], $agora]);
+            q('INSERT INTO pacientes (nome, categoria_id, valor_plantao, ativo, criado_em) VALUES (?,?,?,1,?)', [$novos['paciente'], $catId, $pl['valor_unitario'], $agora]);
             $pl['paciente_id'] = (int) db()->lastInsertId();
             auditar('criou', 'paciente', $pl['paciente_id'], "Cadastrou o paciente {$novos['paciente']} no lançamento (plantão " . dinheiro($pl['valor_unitario']) . ')');
             aviso("Paciente \"{$novos['paciente']}\" cadastrado.");
@@ -160,10 +174,10 @@ if (eh_post()) {
             redirecionar('plantoes');
         }
 
-        q('INSERT INTO plantoes (paciente_id, colaborador_id, data, turno, quantidade, valor_unitario, valor, valor_padrao, observacao,
+        q('INSERT INTO plantoes (paciente_id, colaborador_id, categoria_id, data, turno, quantidade, valor_unitario, valor, valor_padrao, observacao,
             pago, pago_em, pago_por, adiantado_por, ressarcido, ressarcido_em, ressarcido_por, criado_por, criado_em)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-            [$pl['paciente_id'], $pl['colaborador_id'], $pl['data'], 'D', $pl['quantidade'], $pl['valor_unitario'], $pl['valor'], $padrao, cifrar($obs), ...$pg, ...[$eu, $agora]]);
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            [$pl['paciente_id'], $pl['colaborador_id'], $catId, $pl['data'], 'D', $pl['quantidade'], $pl['valor_unitario'], $pl['valor'], $padrao, cifrar($obs), ...$pg, ...[$eu, $agora]]);
         $novoId = (int) db()->lastInsertId();
         auditar('lançou', 'plantao', $novoId, sprintf('Lançou %s · %s · %s · %d × %s = %s (%s)', $paciente['nome'], $colaborador,
             mes_ref($pl['data']), $pl['quantidade'], dinheiro($pl['valor_unitario']), dinheiro($pl['valor']), $rotulosPg[$pagamento]));
@@ -172,7 +186,7 @@ if (eh_post()) {
     }
 }
 
-$pacientes = q('SELECT id, nome, valor_plantao FROM pacientes WHERE ativo = 1 OR id = ? ORDER BY nome', [(int) $pl['paciente_id']])->fetchAll();
+$pacientes = q('SELECT id, nome, valor_plantao FROM pacientes WHERE (ativo = 1 AND categoria_id = ?) OR id = ? ORDER BY nome', [$catId, (int) $pl['paciente_id']])->fetchAll();
 $colabs = q('SELECT id, nome, banco FROM colaboradores WHERE ativo = 1 OR id = ? ORDER BY nome', [(int) $pl['colaborador_id']])->fetchAll();
 $recentes = $id ? [] : q(SQL_PLANTOES . ' WHERE pl.criado_por = ? ORDER BY pl.criado_em DESC, pl.id DESC LIMIT 5', [$eu])->fetchAll();
 $historico = $id ? q('SELECT a.*, u.nome AS usuario FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario_id
@@ -182,40 +196,10 @@ $meses = meses_lancamento($original ? substr($original['data'], 0, 7) : null);
 $mesSel = substr((string) $pl['data'], 0, 7);
 $unitario = $pl['valor_unitario'] !== '' && $pl['valor_unitario'] !== null ? (float) $pl['valor_unitario'] : ($original ? valor_unitario($original) : 0.0);
 
-/** Campo de busca + resultados + "novo", usado para paciente e colaborador. */
-function seletor_busca(string $campo, string $titulo, string $placeholder, array $itens, $selecionado, array $extrasNovo, bool $confirmar): void
-{
-    ?>
-  <fieldset class="chips busca-lista" data-campo="<?= $campo ?>_id">
-    <legend><?= $titulo ?></legend>
-    <input type="search" class="busca largura-total" placeholder="🔍 <?= e($placeholder) ?>" autocomplete="off" aria-label="<?= e($placeholder) ?>">
-    <?php foreach ($itens as $it): $marcado = (string) $selecionado === (string) $it['id']; ?>
-      <label data-nome="<?= e(mb_strtolower($it['nome'])) ?>" class="extra" <?= $marcado ? '' : 'hidden' ?>>
-        <input type="radio" name="<?= $campo ?>_id" value="<?= $it['id'] ?>" <?= isset($it['valor_plantao']) ? 'data-valor="' . number_format((float) $it['valor_plantao'], 2, '.', '') . '"' : '' ?> <?= $marcado ? 'checked' : '' ?> required>
-        <span><?= e($it['nome']) ?><?php if (!empty($it['banco'])): ?><small><?= e($it['banco']) ?></small><?php endif; ?></span>
-      </label>
-    <?php endforeach; ?>
-    <p class="dica largura-total sem-resultado" hidden>Nenhum cadastro com esse nome. Use "Novo <?= $campo ?>".</p>
-    <label class="chip-novo largura-total">
-      <input type="radio" name="<?= $campo ?>_id" value="novo" <?= $selecionado === 'novo' ? 'checked' : '' ?>>
-      <span>➕ Novo <?= $campo ?></span>
-    </label>
-  </fieldset>
-  <div class="novo-cadastro" data-novo="<?= $campo ?>_id" <?= $selecionado === 'novo' ? '' : 'hidden' ?>>
-    <label>Nome completo do novo <?= $campo ?>
-      <input name="novo_<?= $campo ?>" maxlength="120" autocomplete="off" value="<?= e($_POST["novo_$campo"] ?? '') ?>">
-    </label>
-    <?php foreach ($extrasNovo as [$nome, $rotulo, $dica]): ?>
-      <label><?= e($rotulo) ?><input name="<?= $nome ?>" maxlength="120" autocomplete="off" value="<?= e($_POST[$nome] ?? '') ?>"><?php if ($dica): ?><small class="dica"><?= e($dica) ?></small><?php endif; ?></label>
-    <?php endforeach; ?>
-    <?php if ($confirmar): ?>
-      <label class="marcar"><input type="checkbox" name="confirmar_<?= $campo ?>" value="1"> É um <?= $campo ?> novo (não é nenhum dos nomes parecidos)</label>
-    <?php endif; ?>
-  </div>
-<?php
-}
-
 cabecalho($id ? 'Editar plantão' : 'Lançar plantão');
+if (!$id) {
+    seletor_categoria($catId);
+}
 ?>
 <form method="post" class="formulario estreito" id="form-plantao">
   <?= csrf() ?>

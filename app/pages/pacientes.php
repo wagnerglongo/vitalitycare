@@ -6,20 +6,27 @@ $editando = $id ? q('SELECT * FROM pacientes WHERE id = ?', [$id])->fetch() : nu
 
 if (eh_post()) {
     $nome = preg_replace('/\s+/', ' ', trim($_POST['nome'] ?? ''));
-    $valor = para_valor($_POST['valor_plantao'] ?? '');
+    $catId = (int) ($_POST['categoria_id'] ?? 1);
+    $catId = isset(categorias()[$catId]) ? $catId : 1;
+    $convenio = eh_convenio(categoria($catId));
+    $valor = $convenio ? 0.0 : para_valor($_POST['valor_plantao'] ?? '');
     $obs = trim($_POST['observacao'] ?? '') ?: null;
     $ativo = isset($_POST['ativo']) ? 1 : 0;
     $pid = (int) ($_POST['id'] ?? 0);
 
-    if ($nome === '' || $valor <= 0) {
+    if ($nome === '' || (!$convenio && $valor <= 0)) {
         aviso('Informe o nome e o valor do plantão.', 'erro');
     } elseif (q('SELECT 1 FROM pacientes WHERE LOWER(nome) = LOWER(?) AND id <> ?', [$nome, $pid])->fetch()) {
         aviso('Já existe um paciente com esse nome. Use o cadastro existente para manter os dados padronizados.', 'erro');
     } elseif ($pid) {
         $antes = q('SELECT * FROM pacientes WHERE id = ?', [$pid])->fetch();
-        q('UPDATE pacientes SET nome=?, valor_plantao=?, observacao=?, ativo=? WHERE id=?', [$nome, $valor, cifrar($obs), $ativo, $pid]);
+        if ($convenio) {
+            $valor = (float) $antes['valor_plantao'];
+        }
+        q('UPDATE pacientes SET nome=?, categoria_id=?, valor_plantao=?, observacao=?, ativo=? WHERE id=?', [$nome, $catId, $valor, cifrar($obs), $ativo, $pid]);
         $mudou = [];
         if ($antes['nome'] !== $nome) { $mudou[] = "nome: {$antes['nome']} → $nome"; }
+        if ((int) $antes['categoria_id'] !== $catId) { $mudou[] = 'categoria: ' . categoria((int) $antes['categoria_id'])['nome'] . ' → ' . categoria($catId)['nome']; }
         if (abs((float) $antes['valor_plantao'] - $valor) > 0.004) { $mudou[] = 'valor do plantão: ' . dinheiro($antes['valor_plantao']) . ' → ' . dinheiro($valor); }
         if ((int) $antes['ativo'] !== $ativo) { $mudou[] = $ativo ? 'reativado' : 'desativado'; }
         if ((string) $antes['observacao'] !== (string) $obs) { $mudou[] = 'observação alterada'; }
@@ -27,8 +34,8 @@ if (eh_post()) {
         aviso('Paciente atualizado. Os plantões já lançados mantêm o valor que tinham.');
         redirecionar('pacientes');
     } else {
-        q('INSERT INTO pacientes (nome, valor_plantao, observacao, ativo, criado_em) VALUES (?,?,?,1,?)', [$nome, $valor, cifrar($obs), date('Y-m-d H:i:s')]);
-        auditar('criou', 'paciente', (int) db()->lastInsertId(), "Cadastrou o paciente $nome (plantão " . dinheiro($valor) . ')');
+        q('INSERT INTO pacientes (nome, categoria_id, valor_plantao, observacao, ativo, criado_em) VALUES (?,?,?,?,1,?)', [$nome, $catId, $valor, cifrar($obs), date('Y-m-d H:i:s')]);
+        auditar('criou', 'paciente', (int) db()->lastInsertId(), "Cadastrou o paciente $nome (" . ($convenio ? categoria($catId)['nome'] : 'plantão ' . dinheiro($valor)) . ')');
         aviso('Paciente cadastrado.');
         redirecionar('pacientes');
     }
@@ -44,7 +51,17 @@ cabecalho('Pacientes');
     <h2><?= $editando ? 'Editar paciente' : 'Novo paciente' ?></h2>
     <input type="hidden" name="id" value="<?= (int) ($editando['id'] ?? 0) ?>">
     <label>Nome completo<input name="nome" required maxlength="120" value="<?= e($editando['nome'] ?? '') ?>"></label>
-    <label>Valor do plantão (R$)<input name="valor_plantao" required inputmode="decimal" placeholder="150,00" value="<?= $editando ? number_format((float) $editando['valor_plantao'], 2, ',', '') : '' ?>">
+    <?php if (count(categorias()) > 1): $catAtual = (int) ($editando['categoria_id'] ?? 1); ?>
+    <label>Categoria
+      <select name="categoria_id" id="paciente-categoria">
+        <?php foreach (categorias() as $c): if (!$c['ativo'] && (int) $c['id'] !== $catAtual) { continue; } ?>
+          <option value="<?= $c['id'] ?>" data-convenio="<?= eh_convenio($c) ? '1' : '0' ?>" <?= (int) $c['id'] === $catAtual ? 'selected' : '' ?>><?= e($c['nome']) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <small class="dica">Nos convênios (ex.: Bensaude) o valor vem do analítico em cada lançamento.</small>
+    </label>
+    <?php endif; ?>
+    <label class="so-plantao">Valor do plantão (R$)<input name="valor_plantao"  inputmode="decimal" placeholder="150,00" value="<?= $editando ? number_format((float) $editando['valor_plantao'], 2, ',', '') : '' ?>">
       <small class="dica">Valor unitário que aparece sozinho no lançamento. Mudar o valor não altera os plantões já lançados.</small></label>
     <label>Observação<input name="observacao" maxlength="255" value="<?= e($editando['observacao'] ?? '') ?>"></label>
     <?php if ($editando): ?>
@@ -66,7 +83,7 @@ cabecalho('Pacientes');
     <?php foreach ($lista as $x): ?>
       <tr class="<?= $x['ativo'] ? '' : 'inativo' ?>">
         <td><?= e($x['nome']) ?><?php if ($x['observacao']): ?><small class="obs"><?= e($x['observacao']) ?></small><?php endif; ?></td>
-        <td class="num"><?= dinheiro($x['valor_plantao']) ?></td>
+        <td class="num"><?= eh_convenio(categoria((int) $x['categoria_id'])) ? '<span class="selo neutro">' . e(categoria((int) $x['categoria_id'])['nome']) . '</span>' : dinheiro($x['valor_plantao']) ?></td>
         <td class="num"><?= (int) $x['qtd'] ?></td>
         <td><span class="selo <?= $x['ativo'] ? 'pago' : 'neutro' ?>"><?= $x['ativo'] ? 'Ativo' : 'Inativo' ?></span></td>
         <td><a href="<?= url('pacientes', ['id' => $x['id']]) ?>">Editar</a></td>

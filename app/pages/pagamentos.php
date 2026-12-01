@@ -63,6 +63,7 @@ if ($aba === 'colaboradores'):
         'base' => ($_GET['base'] ?? '') === 'lancamento' ? 'lancamento' : 'plantao',
         'banco' => (string) ($_GET['banco'] ?? ''),
         'colaborador' => (int) ($_GET['colaborador'] ?? 0),
+        'categoria' => (int) ($_GET['categoria'] ?? 0),
     ];
 
     // Monta o filtro (sem o banco, para o resumo por banco; com o banco, para a lista)
@@ -86,6 +87,10 @@ if ($aba === 'colaboradores'):
         if ($f['colaborador']) {
             $where[] = 'pl.colaborador_id = ?';
             $par[] = $f['colaborador'];
+        }
+        if ($f['categoria']) {
+            $where[] = 'pl.categoria_id = ?';
+            $par[] = $f['categoria'];
         }
         if ($comBanco && $f['banco'] !== '') {
             if ($f['banco'] === '__sem') {
@@ -161,6 +166,13 @@ if ($aba === 'colaboradores'):
       <?php foreach ($listaColabs as $x): ?><option value="<?= $x['id'] ?>" <?= $f['colaborador'] === (int) $x['id'] ? 'selected' : '' ?>><?= e($x['nome']) ?></option><?php endforeach; ?>
     </select>
   </label>
+  <?php if (count(categorias()) > 1): ?>
+  <label>Categoria
+    <select name="categoria"><option value="">Todas</option>
+      <?php foreach (categorias() as $x): ?><option value="<?= $x['id'] ?>" <?= $f['categoria'] === (int) $x['id'] ? 'selected' : '' ?>><?= e($x['nome']) ?></option><?php endforeach; ?>
+    </select>
+  </label>
+  <?php endif; ?>
   <label>Data do
     <select name="base">
       <option value="plantao">Mês de referência</option>
@@ -225,7 +237,7 @@ if ($aba === 'colaboradores'):
       <summary><?= array_sum(array_map('qtd_plantoes', $c['linhas'])) ?> plantão(ões) em <?= count($c['linhas']) ?> lançamento(s)</summary>
       <table class="tabela compacta">
         <?php foreach ($c['linhas'] as $l): [$cl, $tx] = situacao($l); ?>
-          <tr><td><a href="<?= url('plantao', ['id' => $l['id']]) ?>"><?= e(mes_ref($l['data'])) ?> · <?= e(qtd_x_valor($l)) ?></a></td><td><?= e($l['paciente']) ?><?php if (!empty($l['paciente_obs'])): ?><small class="obs">📝 <?= e($l['paciente_obs']) ?></small><?php endif; ?></td><td class="num"><?= dinheiro($l['valor']) ?></td>
+          <tr><td><a href="<?= url('plantao', ['id' => $l['id']]) ?>"><?= e(mes_ref($l['data'])) ?> · <?= e(qtd_x_valor($l)) ?></a><?php if (lancamento_convenio($l)): ?><small class="obs"><?= e(rotulo_convenio($l)) ?> · <?= e(repasse_texto(categoria((int) $l['categoria_id']))) ?> de <?= dinheiro($l['valor_bruto']) ?></small><?php endif; ?></td><td><?= e($l['paciente']) ?><?php if (!empty($l['paciente_obs'])): ?><small class="obs">📝 <?= e($l['paciente_obs']) ?></small><?php endif; ?></td><td class="num"><?= dinheiro($l['valor']) ?></td>
           <td><span class="selo <?= $cl ?>"><?= e($tx) ?></span></td></tr>
         <?php endforeach; ?>
       </table>
