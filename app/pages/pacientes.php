@@ -41,7 +41,9 @@ if (eh_post()) {
     }
 }
 
-$lista = q('SELECT pa.*, (SELECT COALESCE(SUM(pl.quantidade), 0) FROM plantoes pl WHERE pl.paciente_id = pa.id) AS qtd FROM pacientes pa ORDER BY pa.ativo DESC, pa.nome')->fetchAll();
+$setorLista = setor_filtro();
+$lista = q('SELECT pa.*, (SELECT COALESCE(SUM(pl.quantidade), 0) FROM plantoes pl WHERE pl.paciente_id = pa.id) AS qtd FROM pacientes pa'
+    . ($setorLista !== '' ? ' WHERE pa.categoria_id IN (' . ids_categorias_setor($setorLista) . ')' : '') . ' ORDER BY pa.ativo DESC, pa.nome')->fetchAll();
 
 cabecalho('Pacientes');
 ?>
@@ -74,6 +76,12 @@ cabecalho('Pacientes');
   </form>
 
   <div class="lista-busca">
+  <?php if (categorias_ativas('plantao') && categorias_ativas('convenio')): ?>
+  <nav class="abas setor-abas">
+    <a href="<?= url('pacientes', ['setor' => setor_param('')]) ?>" class="<?= $setorLista === '' ? 'ativo' : '' ?>">Todos</a>
+    <?php foreach (SETORES_CURTO as $k => $nm): ?><a href="<?= url('pacientes', ['setor' => $k]) ?>" class="<?= $setorLista === $k ? 'ativo' : '' ?>"><?= e($nm) ?></a><?php endforeach; ?>
+  </nav>
+  <?php endif; ?>
   <input type="search" class="busca-tabela" data-filtrar-tabela placeholder="🔍 Procurar paciente pelo nome..." autocomplete="off" aria-label="Procurar paciente">
   <p class="dica sem-resultado-tabela" hidden>Nenhum paciente encontrado com esse nome.</p>
   <div class="tabela-rolagem">

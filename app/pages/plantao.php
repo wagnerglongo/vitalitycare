@@ -26,6 +26,11 @@ $catId = $original ? (int) $original['categoria_id'] : (int) ($_GET['cat'] ?? ($
 if (!isset(categorias()[$catId]) || (!$original && !categorias()[$catId]['ativo'])) {
     $catId = 1;
 }
+// Quem é de um setor só lança no setor dele (a Clínica não vê a aba Plantões e vice-versa)
+if (!$original && setor_usuario() !== '' && categoria($catId)['tipo'] !== setor_usuario()) {
+    $doSetor = categorias_ativas(setor_usuario());
+    $catId = $doSetor ? (int) array_key_first($doSetor) : $catId;
+}
 $cat = categoria($catId);
 if (!$original) {
     $_SESSION['ultima_categoria'] = $catId;

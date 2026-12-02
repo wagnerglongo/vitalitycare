@@ -19,6 +19,7 @@ if (eh_post()) {
     $nome = limpar_nome($_POST['nome'] ?? '');
     $email = mb_strtolower(trim($_POST['email'] ?? ''));
     $perfil = array_key_exists($_POST['perfil'] ?? '', $perfisPermitidos) ? $_POST['perfil'] : 'lancador';
+    $setor = isset(SETORES[$_POST['setor'] ?? '']) ? $_POST['setor'] : null;
     $senha = (string) ($_POST['senha'] ?? '');
     $ativo = $uid ? (isset($_POST['ativo']) ? 1 : 0) : 1;
     $banco = [cifrar(trim($_POST['pix'] ?? '') ?: null), trim($_POST['banco'] ?? '') ?: null, cifrar(trim($_POST['agencia'] ?? '') ?: null), cifrar(trim($_POST['conta'] ?? '') ?: null)];
@@ -40,9 +41,10 @@ if (eh_post()) {
         aviso('A senha precisa ter pelo menos 8 caracteres.', 'erro');
     } elseif ($uid) {
         $antes = q('SELECT * FROM usuarios WHERE id = ?', [$uid])->fetch();
-        q('UPDATE usuarios SET nome=?, email=?, perfil=?, ativo=?, pix=?, banco=?, agencia=?, conta=? WHERE id=?', [$nome, $email, $perfil, $ativo, ...$banco, $uid]);
+        q('UPDATE usuarios SET nome=?, email=?, perfil=?, setor=?, ativo=?, pix=?, banco=?, agencia=?, conta=? WHERE id=?', [$nome, $email, $perfil, $setor, $ativo, ...$banco, $uid]);
         $mudou = [];
         if ($antes['perfil'] !== $perfil) { $mudou[] = 'perfil: ' . PERFIS[$antes['perfil']] . ' → ' . PERFIS[$perfil]; }
+        if ((string) $antes['setor'] !== (string) $setor) { $mudou[] = 'setor: ' . (SETORES_CURTO[$antes['setor']] ?? 'todos') . ' → ' . (SETORES_CURTO[$setor] ?? 'todos'); }
         if ($antes['email'] !== $email) { $mudou[] = "e-mail: {$antes['email']} → $email"; }
         if ($antes['nome'] !== $nome) { $mudou[] = "nome: {$antes['nome']} → $nome"; }
         if ((int) $antes['ativo'] !== $ativo) { $mudou[] = $ativo ? 'reativado' : 'desativado'; }
@@ -54,13 +56,13 @@ if (eh_post()) {
         aviso('Usuário atualizado.');
         redirecionar('usuarios');
     } else {
-        q('INSERT INTO usuarios (nome, email, senha_hash, perfil, ativo, pix, banco, agencia, conta, criado_em) VALUES (?,?,?,?,1,?,?,?,?,?)',
-            [$nome, $email, password_hash($senha, PASSWORD_DEFAULT), $perfil, ...$banco, date('Y-m-d H:i:s')]);
+        q('INSERT INTO usuarios (nome, email, senha_hash, perfil, setor, ativo, pix, banco, agencia, conta, criado_em) VALUES (?,?,?,?,?,1,?,?,?,?,?)',
+            [$nome, $email, password_hash($senha, PASSWORD_DEFAULT), $perfil, $setor, ...$banco, date('Y-m-d H:i:s')]);
         auditar('criou', 'usuario', (int) db()->lastInsertId(), "Criou o usuário $nome ($email) com perfil " . PERFIS[$perfil]);
         aviso('Usuário criado. Passe o e-mail e a senha para ele acessar.');
         redirecionar('usuarios');
     }
-    $editando = ['id' => $uid, 'nome' => $nome, 'email' => $email, 'perfil' => $perfil, 'ativo' => $ativo,
+    $editando = ['id' => $uid, 'nome' => $nome, 'email' => $email, 'perfil' => $perfil, 'setor' => $setor, 'ativo' => $ativo,
                  'pix' => $banco[0], 'banco' => $banco[1], 'agencia' => $banco[2], 'conta' => $banco[3]];
 }
 
@@ -90,6 +92,15 @@ cabecalho('Usuários');
         <?php endforeach; ?>
       </select>
     </label>
+    <?php if (categorias_ativas('plantao') && categorias_ativas('convenio')): ?>
+    <label>Setor
+      <select name="setor">
+        <option value="">Todos (vê tudo)</option>
+        <?php foreach (SETORES as $k => $nomeSetor): ?><option value="<?= $k ?>" <?= ($editando['setor'] ?? '') === $k ? 'selected' : '' ?>><?= e($nomeSetor) ?></option><?php endforeach; ?>
+      </select>
+      <small class="dica">Com setor, o usuário só vê as abas de lançamento e, por padrão, os lançamentos e pagamentos do setor dele (pode trocar no filtro).</small>
+    </label>
+    <?php endif; ?>
     <h3>Dados para ressarcimento <small class="dica">(opcionais)</small></h3>
     <label>Chave Pix<input name="pix" maxlength="120" value="<?= $v('pix') ?>"></label>
     <label>Banco<input name="banco" maxlength="80" value="<?= $v('banco') ?>"></label>
@@ -113,7 +124,7 @@ cabecalho('Usuários');
     <?php foreach ($lista as $x): ?>
       <tr class="<?= $x['ativo'] ? '' : 'inativo' ?>">
         <td><?= e($x['nome']) ?><small class="obs"><?= e($x['email']) ?></small></td>
-        <td><?= e(PERFIS[$x['perfil']] ?? $x['perfil']) ?></td>
+        <td><?= e(PERFIS[$x['perfil']] ?? $x['perfil']) ?><?php if (!empty($x['setor'])): ?><small class="obs"><?= e(SETORES_CURTO[$x['setor']] ?? '') ?></small><?php endif; ?></td>
         <td><?= e($x['pix'] ?: '—') ?><?php if ($x['banco']): ?><small class="obs"><?= e($x['banco']) ?> · Ag. <?= e($x['agencia']) ?> · C. <?= e($x['conta']) ?></small><?php endif; ?></td>
         <td><span class="selo <?= $x['ativo'] ? 'pago' : 'neutro' ?>"><?= $x['ativo'] ? 'Ativo' : 'Inativo' ?></span></td>
         <td><?php if ($podeEditar($x)): ?><a href="<?= url('usuarios', ['id' => $x['id']]) ?>">Editar</a><?php endif; ?></td>

@@ -17,7 +17,8 @@ declare(strict_types=1);
  */
 // Versão 9 (VitalityCare): valor fixo por aula na categoria (TotalPass), tabela de valores por categoria
 //           (pacotes e sessões avulsas) e os fechamentos Fisio particular, Pilates particular e Pilates TotalPass.
-const VERSAO_BANCO = 9;
+// Versão 10 (VitalityCare): setor do usuário (equipe multi / clínica) para separar listas e lançamentos.
+const VERSAO_BANCO = 10;
 
 function tabela_tem_coluna(string $tabela, string $coluna): bool
 {
@@ -76,6 +77,9 @@ function garantir_banco(): void
         adicionar_coluna_se_faltar('plantoes', 'valor_bruto', 'DECIMAL(10,2) NULL');
         adicionar_coluna_se_faltar('pacientes', 'categoria_id', 'INT NOT NULL DEFAULT 1');
     }
+    if ($versaoAntes > 0 && $versaoAntes < 10) {
+        adicionar_coluna_se_faltar('usuarios', 'setor', 'VARCHAR(10) NULL');
+    }
     if ($versaoAntes > 0 && $versaoAntes < 9) {
         adicionar_coluna_se_faltar('categorias', 'valor_aula', 'DECIMAL(10,2) NULL');
     }
@@ -117,6 +121,7 @@ function criar_tabelas(): void
         email VARCHAR(160) NOT NULL UNIQUE,
         senha_hash VARCHAR(255) NOT NULL,
         perfil VARCHAR(20) NOT NULL DEFAULT 'lancador',
+        setor VARCHAR(10) NULL,
         ativo TINYINT NOT NULL DEFAULT 1,
         banco VARCHAR(80) NULL,
         agencia TEXT NULL,

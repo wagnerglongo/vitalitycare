@@ -161,6 +161,41 @@ function ids_categorias_plantao(): string
     return implode(',', array_map('intval', array_keys(array_filter(categorias(), fn($c) => $c['tipo'] === 'plantao')))) ?: '1';
 }
 
+// ---------- setores: equipe multi (categorias de plantão) x clínica (convênios com regra própria) ----------
+
+const SETORES = ['plantao' => 'Equipe multi (plantões e convênios da folha)', 'convenio' => 'Clínica (Bensaude, fisio, pilates, TotalPass)'];
+const SETORES_CURTO = ['plantao' => 'Equipe multi', 'convenio' => 'Clínica'];
+
+/** Setor do usuário logado ('' = vê tudo). */
+function setor_usuario(): string
+{
+    $s = (string) (usuario()['setor'] ?? '');
+    return isset(SETORES[$s]) ? $s : '';
+}
+
+/** Setor escolhido no filtro da tela (?setor=plantao|convenio|todos); sem escolha, o do usuário. */
+function setor_filtro(): string
+{
+    $g = (string) ($_GET['setor'] ?? '');
+    if ($g === 'todos') {
+        return '';
+    }
+    return isset(SETORES[$g]) ? $g : setor_usuario();
+}
+
+/** Ids das categorias de um setor, para usar em "categoria_id IN (...)". */
+function ids_categorias_setor(string $setor): string
+{
+    $ids = array_keys(array_filter(categorias(), fn($c) => $c['tipo'] === $setor));
+    return implode(',', array_map('intval', $ids)) ?: '0';
+}
+
+/** Valor do parâmetro ?setor= para links (mantém "todos" quando o usuário tem setor e escolheu ver tudo). */
+function setor_param(string $setor): string
+{
+    return $setor === '' ? (setor_usuario() !== '' ? 'todos' : '') : ($setor === setor_usuario() ? '' : $setor);
+}
+
 /** Tabela de valores da categoria (pacotes e sessões avulsas). */
 function tabela_valores(int $catId, bool $soAtivos = true): array
 {

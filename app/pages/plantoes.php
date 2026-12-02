@@ -29,7 +29,7 @@ $pago = array_sum(array_map(fn($l) => $l['pago'] ? (float) $l['valor'] : 0, $lin
 
 $pacientes = q('SELECT id, nome FROM pacientes ORDER BY nome')->fetchAll();
 $colabs = q('SELECT id, nome FROM colaboradores ORDER BY nome')->fetchAll();
-$qs = array_filter($f + ['p' => 'plantoes']);
+$qs = array_filter(['setor' => setor_param($f['setor'])] + $f + ['p' => 'plantoes']);
 unset($qs['criado_por']);
 $voltar = 'index.php?' . http_build_query($qs);
 
@@ -50,9 +50,17 @@ cabecalho($verTudo ? 'Lançamentos' : 'Meus lançamentos');
     </select>
   </label>
   <?php if (count(categorias()) > 1): ?>
+  <?php if (categorias_ativas('plantao') && categorias_ativas('convenio')): ?>
+  <label>Setor
+    <select name="setor">
+      <option value="todos">Todos</option>
+      <?php foreach (SETORES_CURTO as $k => $nm): ?><option value="<?= $k ?>" <?= $f['setor'] === $k ? 'selected' : '' ?>><?= e($nm) ?></option><?php endforeach; ?>
+    </select>
+  </label>
+  <?php endif; ?>
   <label>Categoria
     <select name="categoria"><option value="">Todas</option>
-      <?php foreach (categorias() as $c): ?><option value="<?= $c['id'] ?>" <?= $f['categoria'] === (int) $c['id'] ? 'selected' : '' ?>><?= e($c['nome']) ?></option><?php endforeach; ?>
+      <?php foreach (array_filter(categorias(), fn($cc) => $f['setor'] === '' || $cc['tipo'] === $f['setor']) as $c): ?><option value="<?= $c['id'] ?>" <?= $f['categoria'] === (int) $c['id'] ? 'selected' : '' ?>><?= e($c['nome']) ?></option><?php endforeach; ?>
     </select>
   </label>
   <?php endif; ?>

@@ -38,9 +38,11 @@ function menu_itens(): array
         ['conta', 'Minha conta', 'conta'],
     ];
     $temConvenio = (bool) categorias_ativas('convenio');
+    $setor = setor_usuario();
     return array_values(array_filter($todos, fn($i) => match ($i[0]) {
         'dados' => eh_admin(),
-        'fechamento', 'folha' => $temConvenio && pode('fechamento'),
+        'fechamento', 'folha' => $temConvenio && $setor !== 'plantao' && pode('fechamento'),
+        'controle' => $setor !== 'convenio' && pode('controle'),
         default => pode($i[0]),
     }));
 }
@@ -168,8 +170,9 @@ function seletor_categoria(int $atual): void
 {
     // Uma aba "Plantões" para todas as categorias de plantão (o convênio do paciente vem do cadastro dele)
     // e uma aba para cada convênio com regra própria (ex.: Bensaude).
-    $abas = [1 => 'Plantões'];
-    foreach (categorias_ativas('convenio') as $c) {
+    $setor = setor_usuario();
+    $abas = $setor === 'convenio' ? [] : [1 => 'Plantões'];
+    foreach ($setor === 'plantao' ? [] : categorias_ativas('convenio') as $c) {
         $abas[(int) $c['id']] = $c['nome'];
     }
     if (count($abas) < 2) {

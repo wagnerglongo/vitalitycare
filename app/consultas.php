@@ -21,6 +21,7 @@ function filtros_plantoes(): array
         'paciente' => (int) ($_GET['paciente'] ?? 0),
         'colaborador' => (int) ($_GET['colaborador'] ?? 0),
         'categoria' => (int) ($_GET['categoria'] ?? 0),
+        'setor' => setor_filtro(),
         'status' => in_array($_GET['status'] ?? '', ['pago', 'pendente', 'ressarcir'], true) ? $_GET['status'] : '',
         'criado_por' => pode('ver_tudo') ? 0 : (int) usuario()['id'],
     ];
@@ -35,6 +36,9 @@ function buscar_plantoes(array $f): array
             $sql .= " AND $col = ?";
             $par[] = $f[$k];
         }
+    }
+    if (!empty($f['setor']) && empty($f['categoria'])) {
+        $sql .= ' AND pl.categoria_id IN (' . ids_categorias_setor($f['setor']) . ')';
     }
     if ($f['status'] === 'pago') {
         $sql .= ' AND pl.pago = 1';

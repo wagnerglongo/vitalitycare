@@ -64,6 +64,7 @@ if ($aba === 'colaboradores'):
         'banco' => (string) ($_GET['banco'] ?? ''),
         'colaborador' => (int) ($_GET['colaborador'] ?? 0),
         'categoria' => (int) ($_GET['categoria'] ?? 0),
+        'setor' => setor_filtro(),
     ];
 
     // Monta o filtro (sem o banco, para o resumo por banco; com o banco, para a lista)
@@ -91,6 +92,8 @@ if ($aba === 'colaboradores'):
         if ($f['categoria']) {
             $where[] = 'pl.categoria_id = ?';
             $par[] = $f['categoria'];
+        } elseif ($f['setor'] !== '') {
+            $where[] = 'pl.categoria_id IN (' . ids_categorias_setor($f['setor']) . ')';
         }
         if ($comBanco && $f['banco'] !== '') {
             if ($f['banco'] === '__sem') {
@@ -143,7 +146,7 @@ if ($aba === 'colaboradores'):
         'Este mês' => [date('Y-m-01'), date('Y-m-t')],
         'Mês passado' => [date('Y-m-01', strtotime('first day of last month')), date('Y-m-t', strtotime('last day of last month'))],
     ];
-    $link = fn(array $mudar) => 'index.php?' . http_build_query(array_filter(array_merge(['p' => 'pagamentos'], $f, $mudar), fn($v) => $v !== '' && $v !== 0));
+    $link = fn(array $mudar) => 'index.php?' . http_build_query(array_filter(array_merge(['p' => 'pagamentos'], $f, ['setor' => setor_param($f['setor'])], $mudar), fn($v) => $v !== '' && $v !== 0));
 ?>
 <form class="filtros" method="get">
   <input type="hidden" name="p" value="pagamentos">
@@ -167,9 +170,17 @@ if ($aba === 'colaboradores'):
     </select>
   </label>
   <?php if (count(categorias()) > 1): ?>
+  <?php if (categorias_ativas('plantao') && categorias_ativas('convenio')): ?>
+  <label>Setor
+    <select name="setor">
+      <option value="todos">Todos</option>
+      <?php foreach (SETORES_CURTO as $k => $nm): ?><option value="<?= $k ?>" <?= $f['setor'] === $k ? 'selected' : '' ?>><?= e($nm) ?></option><?php endforeach; ?>
+    </select>
+  </label>
+  <?php endif; ?>
   <label>Categoria
     <select name="categoria"><option value="">Todas</option>
-      <?php foreach (categorias() as $x): ?><option value="<?= $x['id'] ?>" <?= $f['categoria'] === (int) $x['id'] ? 'selected' : '' ?>><?= e($x['nome']) ?></option><?php endforeach; ?>
+      <?php foreach (array_filter(categorias(), fn($cc) => $f['setor'] === '' || $cc['tipo'] === $f['setor']) as $x): ?><option value="<?= $x['id'] ?>" <?= $f['categoria'] === (int) $x['id'] ? 'selected' : '' ?>><?= e($x['nome']) ?></option><?php endforeach; ?>
     </select>
   </label>
   <?php endif; ?>
