@@ -76,12 +76,7 @@ cabecalho('Pacientes');
   </form>
 
   <div class="lista-busca">
-  <?php if (categorias_ativas('plantao') && categorias_ativas('convenio')): ?>
-  <nav class="abas setor-abas">
-    <a href="<?= url('pacientes', ['setor' => setor_param('')]) ?>" class="<?= $setorLista === '' ? 'ativo' : '' ?>">Todos</a>
-    <?php foreach (SETORES_CURTO as $k => $nm): ?><a href="<?= url('pacientes', ['setor' => $k]) ?>" class="<?= $setorLista === $k ? 'ativo' : '' ?>"><?= e($nm) ?></a><?php endforeach; ?>
-  </nav>
-  <?php endif; ?>
+  <?php abas_setor($setorLista); ?>
   <input type="search" class="busca-tabela" data-filtrar-tabela placeholder="🔍 Procurar paciente pelo nome..." autocomplete="off" aria-label="Procurar paciente">
   <p class="dica sem-resultado-tabela" hidden>Nenhum paciente encontrado com esse nome.</p>
   <div class="tabela-rolagem">

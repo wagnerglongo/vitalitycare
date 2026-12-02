@@ -38,11 +38,9 @@ function menu_itens(): array
         ['conta', 'Minha conta', 'conta'],
     ];
     $temConvenio = (bool) categorias_ativas('convenio');
-    $setor = setor_usuario();
     return array_values(array_filter($todos, fn($i) => match ($i[0]) {
         'dados' => eh_admin(),
-        'fechamento', 'folha' => $temConvenio && $setor !== 'plantao' && pode('fechamento'),
-        'controle' => $setor !== 'convenio' && pode('controle'),
+        'fechamento', 'folha' => $temConvenio && pode('fechamento'),
         default => pode($i[0]),
     }));
 }
@@ -65,7 +63,7 @@ function cabecalho(string $titulo, bool $publico = false): void
 <link rel="apple-touch-icon" href="assets/icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Plantões">
-<link rel="stylesheet" href="assets/app.css?v=21">
+<link rel="stylesheet" href="assets/app.css?v=22">
 </head>
 <body class="<?= $publico ? 'publico' : 'interno' ?>">
 <?php if (!$publico): $u = usuario(); ?>
@@ -168,20 +166,43 @@ function seletor_busca(string $campo, string $titulo, string $placeholder, array
 /** Abas no topo do lançamento para escolher a categoria (só aparece quando há convênios). */
 function seletor_categoria(int $atual): void
 {
-    // Uma aba "Plantões" para todas as categorias de plantão (o convênio do paciente vem do cadastro dele)
-    // e uma aba para cada convênio com regra própria (ex.: Bensaude).
-    $setor = setor_usuario();
-    $abas = $setor === 'convenio' ? [] : [1 => 'Plantões'];
-    foreach ($setor === 'plantao' ? [] : categorias_ativas('convenio') as $c) {
-        $abas[(int) $c['id']] = $c['nome'];
+    // Abas agrupadas por setor: Equipe multi (Plantões: todos os convênios padrão; o convênio vem do paciente)
+    // e Clínica (cada convênio com regra própria). Todo mundo vê todas; o setor do usuário vem primeiro.
+    $grupos = ['plantao' => [1 => 'Plantões'], 'convenio' => []];
+    foreach (categorias_ativas('convenio') as $c) {
+        $grupos['convenio'][(int) $c['id']] = $c['nome'];
     }
-    if (count($abas) < 2) {
+    if (count($grupos['convenio']) === 0) {
         return;
+    }
+    if (setor_usuario() === 'convenio') {
+        $grupos = array_reverse($grupos, true);
     }
     $ativa = eh_convenio(categoria($atual)) ? $atual : 1;
     echo '<nav class="abas categorias-abas">';
-    foreach ($abas as $id => $nome) {
-        printf('<a href="%s" class="%s">%s</a>', e(url('plantao', ['cat' => $id])), $id === $ativa ? 'ativo' : '', e($nome));
+    foreach ($grupos as $setor => $abas) {
+        echo '<span class="grupo-setor"><small>' . e(SETORES_CURTO[$setor]) . '</small>';
+        foreach ($abas as $id => $nome) {
+            printf('<a href="%s" class="%s">%s</a>', e(url('plantao', ['cat' => $id])), $id === $ativa ? 'ativo' : '', e($nome));
+        }
+        echo '</span>';
+    }
+    echo '</nav>';
+}
+
+/** Abas de setor no topo das listas (Todos | Equipe multi | Clínica), mantendo os outros filtros da tela. */
+function abas_setor(string $atual): void
+{
+    if (!categorias_ativas('plantao') || !categorias_ativas('convenio')) {
+        return;
+    }
+    $base = $_GET;
+    unset($base['categoria']);
+    echo '<nav class="abas setor-abas">';
+    foreach (['' => 'Todos'] + SETORES_CURTO as $k => $nome) {
+        $q = array_merge($base, ['setor' => $k === '' ? setor_param('') : $k]);
+        $q = array_filter($q, fn($v) => $v !== '' && $v !== null);
+        printf('<a href="%s" class="%s">%s</a>', e('index.php?' . http_build_query($q)), $atual === $k ? 'ativo' : '', e($nome));
     }
     echo '</nav>';
 }

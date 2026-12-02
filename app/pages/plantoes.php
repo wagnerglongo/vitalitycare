@@ -35,6 +35,7 @@ $voltar = 'index.php?' . http_build_query($qs);
 
 cabecalho($verTudo ? 'Lançamentos' : 'Meus lançamentos');
 ?>
+<?php abas_setor($f['setor']); ?>
 <form class="filtros" method="get">
   <input type="hidden" name="p" value="plantoes">
   <label>De <input type="date" name="de" value="<?= e($f['de']) ?>"></label>

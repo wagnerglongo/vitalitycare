@@ -95,10 +95,10 @@ cabecalho('Usuários');
     <?php if (categorias_ativas('plantao') && categorias_ativas('convenio')): ?>
     <label>Setor
       <select name="setor">
-        <option value="">Todos (vê tudo)</option>
+        <option value="">Nenhum (abre em Todos)</option>
         <?php foreach (SETORES as $k => $nomeSetor): ?><option value="<?= $k ?>" <?= ($editando['setor'] ?? '') === $k ? 'selected' : '' ?>><?= e($nomeSetor) ?></option><?php endforeach; ?>
       </select>
-      <small class="dica">Com setor, o usuário só vê as abas de lançamento e, por padrão, os lançamentos e pagamentos do setor dele (pode trocar no filtro).</small>
+      <small class="dica">Só organiza: Lançamentos, Pagamentos e Pacientes abrem no setor dele e o Lançar começa nas abas dele. Ele continua vendo tudo (é só trocar o setor no topo da tela).</small>
     </label>
     <?php endif; ?>
     <h3>Dados para ressarcimento <small class="dica">(opcionais)</small></h3>

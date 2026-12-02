@@ -148,6 +148,7 @@ if ($aba === 'colaboradores'):
     ];
     $link = fn(array $mudar) => 'index.php?' . http_build_query(array_filter(array_merge(['p' => 'pagamentos'], $f, ['setor' => setor_param($f['setor'])], $mudar), fn($v) => $v !== '' && $v !== 0));
 ?>
+<?php abas_setor($f['setor']); ?>
 <form class="filtros" method="get">
   <input type="hidden" name="p" value="pagamentos">
   <label>Situação

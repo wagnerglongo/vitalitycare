@@ -299,3 +299,8 @@ details.cobertura[open] summary{margin-bottom:10px}
 
 .tabela.totalpass select{min-width:150px}
 .tabela.totalpass input.tp-qtd{width:64px;text-align:right}
+
+.categorias-abas{flex-wrap:wrap;row-gap:4px}
+.categorias-abas .grupo-setor{display:inline-flex;align-items:center;gap:2px;padding-right:10px;margin-right:6px;border-right:1px solid var(--linha)}
+.categorias-abas .grupo-setor:last-child{border-right:0}
+.categorias-abas .grupo-setor small{font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--suave);font-weight:700;margin-right:4px}
