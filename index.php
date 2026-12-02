@@ -13,7 +13,7 @@ if (cfg('manutencao', false)) {
 exigir_chave_configurada();
 garantir_banco();
 
-$rotas = ['login', 'sair', 'inicio', 'plantoes', 'plantao', 'controle', 'pagamentos', 'pacientes', 'colaboradores', 'conta', 'exportar', 'usuarios', 'auditoria', 'dados', 'fechamento', 'categorias', 'importar', 'folha'];
+$rotas = ['login', 'sair', 'inicio', 'plantoes', 'plantao', 'controle', 'pagamentos', 'pacientes', 'colaboradores', 'conta', 'exportar', 'usuarios', 'auditoria', 'dados', 'fechamento', 'categorias', 'importar', 'folha', 'totalpass'];
 $p = $_GET['p'] ?? 'inicio';
 if (!in_array($p, $rotas, true)) {
     $p = 'inicio';

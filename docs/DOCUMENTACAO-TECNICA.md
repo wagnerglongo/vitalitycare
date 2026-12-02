@@ -189,3 +189,11 @@ Criados automaticamente (pelo nome, só se não existirem), todos com mês fecha
 - Substituição: mesma cobertura do Bensaude (pacote ÷ quantidade = unitário; quem cobriu recebe as dele).
 - **Folha por profissional** (`p=folha`): para o mês escolhido, soma a parte de cada profissional em todos os convênios,
   cada um no seu período (Bensaude 21 a 20, os outros o mês inteiro). É o valor final que a clínica paga.
+
+## Importar TotalPass
+
+`p=totalpass` (botão "Importar planilha do TotalPass" na aba do TotalPass). Lê a planilha de Tokens (.xlsx) baixada do
+site do TotalPass (30, 60 ou 90 dias), usa só os check-ins do mês escolhido (coluna "Validado em"; ignora cancelados/estornos),
+conta as aulas por aluno (coluna "Colaborador" do TotalPass = aluno) e mostra uma tabela para distribuir entre até dois
+profissionais por aluno ("profissional para todos" + ajuste). Ao gravar, cria os alunos que faltam como pacientes da categoria
+e um lançamento por aluno × profissional (quantidade × valor por aula da categoria). Avisa se o mês já tem lançamentos.

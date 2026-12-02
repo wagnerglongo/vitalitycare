@@ -190,6 +190,24 @@ if (formAt) {
   })();
 }
 
+// Importar TotalPass: profissional para todos e divisão das aulas entre dois profissionais
+var formTp = document.getElementById('form-totalpass');
+if (formTp) {
+  document.getElementById('tp-todos').addEventListener('change', function () {
+    var v = this.value;
+    formTp.querySelectorAll('.tp-principal').forEach(function (s) { if (v) { s.value = v; } });
+  });
+  formTp.addEventListener('input', function (ev) {
+    if (!ev.target.classList.contains('tp-qtd')) { return; }
+    var tr = ev.target.closest('tr');
+    var qtds = tr.querySelectorAll('.tp-qtd');
+    if (ev.target === qtds[1]) {
+      var total = parseInt(tr.dataset.total, 10);
+      qtds[0].value = Math.max(0, total - (parseInt(qtds[1].value, 10) || 0));
+    }
+  });
+}
+
 // Pacientes e categorias: esconde campos que não se aplicam
 (function () {
   var sel = document.getElementById('paciente-categoria');

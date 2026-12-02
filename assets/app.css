@@ -296,3 +296,6 @@ details.cobertura[open] summary{margin-bottom:10px}
 .linha-tabela.inativo input{opacity:.55}
 .linha-tabela label.marcar{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:.8rem;white-space:nowrap}
 .linha-tabela label.marcar input{width:auto;margin:0}
+
+.tabela.totalpass select{min-width:150px}
+.tabela.totalpass input.tp-qtd{width:64px;text-align:right}

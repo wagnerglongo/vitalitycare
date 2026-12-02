@@ -63,7 +63,7 @@ function cabecalho(string $titulo, bool $publico = false): void
 <link rel="apple-touch-icon" href="assets/icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Plantões">
-<link rel="stylesheet" href="assets/app.css?v=20">
+<link rel="stylesheet" href="assets/app.css?v=21">
 </head>
 <body class="<?= $publico ? 'publico' : 'interno' ?>">
 <?php if (!$publico): $u = usuario(); ?>
@@ -124,7 +124,7 @@ function rodape(bool $publico = false): void
   </div>
 </div>
 <?php endif; ?>
-<script src="assets/app.js?v=19"></script>
+<script src="assets/app.js?v=20"></script>
 </body>
 </html>
 <?php

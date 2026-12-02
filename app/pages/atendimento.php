@@ -183,6 +183,9 @@ if (!$id) {
   <?php if ($valorAula > 0): ?><span>Valor por aula <b><?= dinheiro($valorAula) ?></b></span><?php endif; ?>
 </p>
 
+<?php if (!$id && $valorAula > 0): ?>
+<p class="estreito"><a class="btn" href="<?= url('totalpass', ['cat' => $catId]) ?>">⬆ Importar planilha do TotalPass</a></p>
+<?php endif; ?>
 <form method="post" class="formulario estreito" id="form-atendimento"
       data-partes="<?= (int) $cat['repasse_partes'] ?>" data-de="<?= max(1, (int) $cat['repasse_de']) ?>" data-avaliacao="<?= number_format($valorAvaliacao, 2, '.', '') ?>"
       data-aula="<?= number_format($valorAula, 2, '.', '') ?>">
