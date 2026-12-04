@@ -18,7 +18,9 @@ declare(strict_types=1);
 // Versão 9 (VitalityCare): valor fixo por aula na categoria (TotalPass), tabela de valores por categoria
 //           (pacotes e sessões avulsas) e os fechamentos Fisio particular, Pilates particular e Pilates TotalPass.
 // Versão 10 (VitalityCare): setor do usuário (equipe multi / clínica) para separar listas e lançamentos.
-const VERSAO_BANCO = 10;
+// Versão 11 (VitalityCare): setor do paciente (automático, equipe multi, clínica ou os dois); os pacientes
+//           que estavam na clínica pela categoria (ex.: Bensaude da folha) passam para a equipe multi.
+const VERSAO_BANCO = 11;
 
 function tabela_tem_coluna(string $tabela, string $coluna): bool
 {
@@ -86,6 +88,16 @@ function garantir_banco(): void
     semear_categorias();
     if ($versaoAntes < 9) {
         semear_clinica();
+    }
+    if ($versaoAntes > 0 && $versaoAntes < 11) {
+        adicionar_coluna_se_faltar('pacientes', 'setor', 'VARCHAR(10) NULL');
+        // pedido da VitalityCare (04/12/2026): todos os pacientes que estavam na clínica vão para a equipe multi
+        $n = db()->exec("UPDATE pacientes SET setor = 'plantao' WHERE (setor IS NULL OR setor = '')
+            AND categoria_id IN (SELECT id FROM categorias WHERE tipo = 'convenio')");
+        if ($n) {
+            q('INSERT INTO auditoria (usuario_id, acao, entidade, entidade_id, descricao, ip, criado_em) VALUES (NULL,?,?,NULL,?,NULL,?)',
+                ['editou', 'paciente', "Atualização do sistema: $n paciente(s) da clínica passaram para a equipe multi", date('Y-m-d H:i:s')]);
+        }
     }
     cifrar_campos_existentes();
     foreach ([
@@ -171,6 +183,7 @@ function criar_tabelas(): void
         valor_meio_diurno DECIMAL(10,2) NULL,
         valor_meio_noturno DECIMAL(10,2) NULL,
         horas_padrao TINYINT NULL,
+        setor VARCHAR(10) NULL,
         observacao TEXT NULL,
         ativo TINYINT NOT NULL DEFAULT 1,
         criado_em DATETIME NOT NULL

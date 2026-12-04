@@ -12,6 +12,8 @@ if (eh_post()) {
     $valor = $convenio || trim($_POST['valor_plantao'] ?? '') === '' ? 0.0 : para_valor($_POST['valor_plantao']);
     $obs = trim($_POST['observacao'] ?? '') ?: null;
     $ativo = isset($_POST['ativo']) ? 1 : 0;
+    $setor = (string) ($_POST['setor'] ?? '');
+    $setor = isset(SETORES_PACIENTE[$setor]) && $setor !== '' ? $setor : null;
     $pid = (int) ($_POST['id'] ?? 0);
 
     if ($nome === '' || $valor < 0) {
@@ -23,10 +25,11 @@ if (eh_post()) {
         if ($convenio) {
             $valor = (float) $antes['valor_plantao'];
         }
-        q('UPDATE pacientes SET nome=?, categoria_id=?, valor_plantao=?, observacao=?, ativo=? WHERE id=?', [$nome, $catId, $valor, cifrar($obs), $ativo, $pid]);
+        q('UPDATE pacientes SET nome=?, categoria_id=?, setor=?, valor_plantao=?, observacao=?, ativo=? WHERE id=?', [$nome, $catId, $setor, $valor, cifrar($obs), $ativo, $pid]);
         $mudou = [];
         if ($antes['nome'] !== $nome) { $mudou[] = "nome: {$antes['nome']} → $nome"; }
         if ((int) $antes['categoria_id'] !== $catId) { $mudou[] = 'categoria: ' . categoria((int) $antes['categoria_id'])['nome'] . ' → ' . categoria($catId)['nome']; }
+        if ((string) $antes['setor'] !== (string) $setor) { $mudou[] = 'setor: ' . SETORES_PACIENTE[(string) $antes['setor']] . ' → ' . SETORES_PACIENTE[(string) $setor]; }
         if (abs((float) $antes['valor_plantao'] - $valor) > 0.004) { $mudou[] = 'valor do plantão: ' . dinheiro($antes['valor_plantao']) . ' → ' . dinheiro($valor); }
         if ((int) $antes['ativo'] !== $ativo) { $mudou[] = $ativo ? 'reativado' : 'desativado'; }
         if ((string) $antes['observacao'] !== (string) $obs) { $mudou[] = 'observação alterada'; }
@@ -34,7 +37,7 @@ if (eh_post()) {
         aviso('Paciente atualizado. Os plantões já lançados mantêm o valor que tinham.');
         redirecionar('pacientes');
     } else {
-        q('INSERT INTO pacientes (nome, categoria_id, valor_plantao, observacao, ativo, criado_em) VALUES (?,?,?,?,1,?)', [$nome, $catId, $valor, cifrar($obs), date('Y-m-d H:i:s')]);
+        q('INSERT INTO pacientes (nome, categoria_id, setor, valor_plantao, observacao, ativo, criado_em) VALUES (?,?,?,?,?,1,?)', [$nome, $catId, $setor, $valor, cifrar($obs), date('Y-m-d H:i:s')]);
         auditar('criou', 'paciente', (int) db()->lastInsertId(), "Cadastrou o paciente $nome (" . ($convenio ? categoria($catId)['nome'] : 'plantão ' . dinheiro($valor)) . ')');
         aviso('Paciente cadastrado.');
         redirecionar('pacientes');
@@ -43,7 +46,7 @@ if (eh_post()) {
 
 $setorLista = setor_filtro();
 $lista = q('SELECT pa.*, (SELECT COALESCE(SUM(pl.quantidade), 0) FROM plantoes pl WHERE pl.paciente_id = pa.id) AS qtd FROM pacientes pa'
-    . ($setorLista !== '' ? ' WHERE pa.categoria_id IN (' . ids_categorias_setor($setorLista) . ')' : '') . ' ORDER BY pa.ativo DESC, pa.nome')->fetchAll();
+    . ($setorLista !== '' ? ' WHERE ' . sql_paciente_no_setor($setorLista, 'pa') : '') . ' ORDER BY pa.ativo DESC, pa.nome')->fetchAll();
 
 cabecalho('Pacientes');
 ?>
@@ -61,6 +64,14 @@ cabecalho('Pacientes');
         <?php endforeach; ?>
       </select>
       <small class="dica">Nos convênios (ex.: Bensaude) o valor vem do analítico em cada lançamento.</small>
+    </label>
+    <?php endif; ?>
+    <?php if (categorias_ativas('convenio')): $setorAtual = (string) ($editando['setor'] ?? ''); ?>
+    <label>Setor
+      <select name="setor">
+        <?php foreach (SETORES_PACIENTE as $k => $nomeSetor): ?><option value="<?= e($k) ?>" <?= $setorAtual === $k ? 'selected' : '' ?>><?= e($nomeSetor) ?></option><?php endforeach; ?>
+      </select>
+      <small class="dica">Em qual setor o paciente aparece (listas e Lançar). Automático segue a categoria: convênio da clínica = Clínica, o resto = Equipe multi. "Os dois" aparece nos dois.</small>
     </label>
     <?php endif; ?>
     <label class="so-plantao">Valor do plantão (R$)<input name="valor_plantao"  inputmode="decimal" placeholder="150,00" value="<?= $editando ? number_format((float) $editando['valor_plantao'], 2, ',', '') : '' ?>">
@@ -85,7 +96,8 @@ cabecalho('Pacientes');
     <tbody>
     <?php foreach ($lista as $x): ?>
       <tr class="<?= $x['ativo'] ? '' : 'inativo' ?>">
-        <td><?= e($x['nome']) ?><?php if ($x['observacao']): ?><small class="obs"><?= e($x['observacao']) ?></small><?php endif; ?></td>
+        <td><?= e($x['nome']) ?><?php if ($x['observacao']): ?><small class="obs"><?= e($x['observacao']) ?></small><?php endif; ?>
+          <?php if (categorias_ativas('convenio')): $sp = setor_paciente($x); ?><small class="obs">Setor: <?= e($sp === 'ambos' ? 'Equipe multi e Clínica' : SETORES_CURTO[$sp]) ?></small><?php endif; ?></td>
         <td class="num"><?= eh_convenio(categoria((int) $x['categoria_id'])) || (float) $x['valor_plantao'] <= 0 ? '<span class="selo neutro">' . e(categoria((int) $x['categoria_id'])['nome']) . '</span>' : dinheiro($x['valor_plantao']) ?></td>
         <td class="num"><?= (int) $x['qtd'] ?></td>
         <td><span class="selo <?= $x['ativo'] ? 'pago' : 'neutro' ?>"><?= $x['ativo'] ? 'Ativo' : 'Inativo' ?></span></td>

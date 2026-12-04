@@ -164,7 +164,7 @@ if (eh_post()) {
     }
 }
 
-$pacientes = q('SELECT id, nome FROM pacientes WHERE (ativo = 1 AND categoria_id = ?) OR id = ? ORDER BY nome', [$catId, (int) $pl['paciente_id']])->fetchAll();
+$pacientes = q("SELECT id, nome FROM pacientes WHERE (ativo = 1 AND categoria_id = ? AND (setor IS NULL OR setor IN ('', 'convenio', 'ambos'))) OR id = ? ORDER BY nome", [$catId, (int) $pl['paciente_id']])->fetchAll();
 $colabs = q('SELECT id, nome, banco FROM colaboradores WHERE ativo = 1 OR id = ? ORDER BY nome', [(int) $pl['colaborador_id']])->fetchAll();
 $recentes = $id ? [] : q(SQL_PLANTOES . ' WHERE pl.criado_por = ? AND pl.categoria_id = ? ORDER BY pl.criado_em DESC, pl.id DESC LIMIT 6', [$eu, $catId])->fetchAll();
 $historico = $id ? q('SELECT a.*, u.nome AS usuario FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario_id

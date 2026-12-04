@@ -190,6 +190,51 @@ function ids_categorias_setor(string $setor): string
     return implode(',', array_map('intval', $ids)) ?: '0';
 }
 
+/** Setor do paciente: vazio = automático (vem da categoria). "ambos" aparece na Equipe multi e na Clínica. */
+const SETORES_PACIENTE = ['' => 'Automático (pela categoria)', 'plantao' => 'Equipe multi', 'convenio' => 'Clínica', 'ambos' => 'Os dois (equipe multi e clínica)'];
+
+/** Setor efetivo do paciente: 'plantao', 'convenio' ou 'ambos'. */
+function setor_paciente(array $p): string
+{
+    $s = (string) ($p['setor'] ?? '');
+    if (in_array($s, ['plantao', 'convenio', 'ambos'], true)) {
+        return $s;
+    }
+    return categoria((int) ($p['categoria_id'] ?? 1))['tipo'] === 'convenio' ? 'convenio' : 'plantao';
+}
+
+/** Condição SQL "o paciente está no setor" (considera o setor do cadastro e, se vazio, o da categoria). */
+function sql_paciente_no_setor(string $setor, string $t = 'pacientes'): string
+{
+    $setor = $setor === 'convenio' ? 'convenio' : 'plantao';
+    return "($t.setor IN ('$setor', 'ambos') OR (($t.setor IS NULL OR $t.setor = '') AND $t.categoria_id IN (" . ids_categorias_setor($setor) . ')))';
+}
+
+/**
+ * Categoria usada num lançamento de plantão (Equipe multi). Se o paciente é de um convênio da clínica
+ * (ex.: Bensaude) mas está na equipe multi, o plantão vai para a categoria "Bensaude (equipe multi)",
+ * criada na primeira vez, para não misturar com o fechamento do convênio.
+ */
+function categoria_plantao_de(int $catId): int
+{
+    $cat = categoria($catId);
+    if (!eh_convenio($cat)) {
+        return (int) $cat['id'];
+    }
+    $nome = $cat['nome'] . ' (equipe multi)';
+    foreach (categorias() as $c) {
+        if ($c['tipo'] === 'plantao' && mb_strtolower($c['nome']) === mb_strtolower($nome)) {
+            return (int) $c['id'];
+        }
+    }
+    q('INSERT INTO categorias (nome, tipo, dia_fechamento, repasse_partes, repasse_de, valor_avaliacao, ativo, criado_em) VALUES (?,?,NULL,1,1,NULL,1,?)',
+        [$nome, 'plantao', date('Y-m-d H:i:s')]);
+    $novo = (int) db()->lastInsertId();
+    categorias(true);
+    auditar('criou', 'categoria', $novo, "Categoria $nome criada para os plantões da equipe multi");
+    return $novo;
+}
+
 /** Valor do parâmetro ?setor= para links (mantém "todos" quando o usuário tem setor e escolheu ver tudo). */
 function setor_param(string $setor): string
 {

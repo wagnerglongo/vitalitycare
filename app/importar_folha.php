@@ -289,8 +289,9 @@ function importar_folha(array $folha, bool $gravar, ?string $mesLancamentos = nu
                     $rel['pacientes_existentes']++;
                 } else {
                     if ($gravar) {
-                        q('INSERT INTO pacientes (nome, categoria_id, valor_plantao, observacao, ativo, criado_em) VALUES (?,?,0,?,1,?)',
-                            [$p['nome'], $catId, cifrar($p['servico'] ?: null), $agora]);
+                        // a folha é da equipe multi: paciente de convênio da clínica (ex.: Bensaude) entra no setor equipe multi
+                        q('INSERT INTO pacientes (nome, categoria_id, setor, valor_plantao, observacao, ativo, criado_em) VALUES (?,?,?,0,?,1,?)',
+                            [$p['nome'], $catId, eh_convenio($cat) ? 'plantao' : null, cifrar($p['servico'] ?: null), $agora]);
                         $pacPorNome[$kp] = (int) db()->lastInsertId();
                     } else {
                         $pacPorNome[$kp] = $simId--;

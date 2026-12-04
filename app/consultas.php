@@ -54,7 +54,7 @@ function buscar_plantoes(array $f): array
 function controle_do_mes(string $ini, string $fim): array
 {
     $blocos = [];
-    foreach (q('SELECT id, nome, valor_plantao, valor_noturno, valor_meio_diurno, valor_meio_noturno, horas_padrao FROM pacientes WHERE ativo = 1 AND categoria_id IN (' . ids_categorias_plantao() . ') ORDER BY nome')->fetchAll() as $pa) {
+    foreach (q('SELECT id, nome, valor_plantao, valor_noturno, valor_meio_diurno, valor_meio_noturno, horas_padrao FROM pacientes WHERE ativo = 1 AND ' . sql_paciente_no_setor('plantao') . ' ORDER BY nome')->fetchAll() as $pa) {
         $blocos[$pa['id']] = $pa + ['linhas' => [], 'total' => 0.0];
     }
     $cats = ids_categorias_plantao();
