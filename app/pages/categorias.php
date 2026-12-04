@@ -15,8 +15,9 @@ if (eh_post()) {
     $aval = trim($_POST['valor_avaliacao'] ?? '') === '' ? null : para_valor($_POST['valor_avaliacao']);
     $aula = trim($_POST['valor_aula'] ?? '') === '' ? null : para_valor($_POST['valor_aula']);
     $ativo = $cid && !isset($_POST['ativo']) ? 0 : 1;
+    $folhaMeses = max(0, min(6, (int) ($_POST['folha_meses'] ?? 0)));
     if ($tipo === 'plantao') {
-        [$dia, $partes, $de, $aval, $aula] = [0, 1, 1, null, null];
+        [$dia, $partes, $de, $aval, $aula, $folhaMeses] = [0, 1, 1, null, null, 0];
     }
 
     if (mb_strlen($nome) < 2) {
@@ -28,14 +29,14 @@ if (eh_post()) {
     } elseif ($cid === 1 && !$ativo) {
         aviso('A categoria Plantões não pode ser desativada.', 'erro');
     } else {
-        $par = [$nome, $tipo, $dia ?: null, $partes, $de, $aval, $aula, $ativo];
+        $par = [$nome, $tipo, $dia ?: null, $partes, $de, $aval, $aula, $folhaMeses, $ativo];
         if ($cid && isset(categorias()[$cid])) {
-            q('UPDATE categorias SET nome=?, tipo=?, dia_fechamento=?, repasse_partes=?, repasse_de=?, valor_avaliacao=?, valor_aula=?, ativo=? WHERE id=?', [...$par, $cid]);
+            q('UPDATE categorias SET nome=?, tipo=?, dia_fechamento=?, repasse_partes=?, repasse_de=?, valor_avaliacao=?, valor_aula=?, folha_meses=?, ativo=? WHERE id=?', [...$par, $cid]);
             salvar_tabela_valores($cid, $_POST['itens'] ?? []);
-            auditar('editou', 'categoria', $cid, "Editou a categoria $nome (" . ($tipo === 'convenio' ? "fechamento dia $dia, repasse $partes/$de" . ($aval ? ', avaliação ' . dinheiro($aval) : '') : 'plantões') . ')');
+            auditar('editou', 'categoria', $cid, "Editou a categoria $nome (" . ($tipo === 'convenio' ? "fechamento dia $dia, repasse $partes/$de" . ($folhaMeses ? ", folha $folhaMeses mês(es) depois" : '') . ($aval ? ', avaliação ' . dinheiro($aval) : '') : 'plantões') . ')');
             aviso('Categoria atualizada. Lançamentos já feitos mantêm os valores que tinham.');
         } else {
-            q('INSERT INTO categorias (nome, tipo, dia_fechamento, repasse_partes, repasse_de, valor_avaliacao, valor_aula, ativo, criado_em) VALUES (?,?,?,?,?,?,?,?,?)', [...$par, date('Y-m-d H:i:s')]);
+            q('INSERT INTO categorias (nome, tipo, dia_fechamento, repasse_partes, repasse_de, valor_avaliacao, valor_aula, folha_meses, ativo, criado_em) VALUES (?,?,?,?,?,?,?,?,?,?)', [...$par, date('Y-m-d H:i:s')]);
             $cid = (int) db()->lastInsertId();
             salvar_tabela_valores($cid, $_POST['itens'] ?? []);
             auditar('criou', 'categoria', $cid, "Cadastrou a categoria $nome");
@@ -72,7 +73,7 @@ $uso = [];
 foreach (q('SELECT categoria_id, COUNT(*) AS n FROM plantoes GROUP BY categoria_id')->fetchAll() as $r) {
     $uso[(int) $r['categoria_id']] = (int) $r['n'];
 }
-$c = $editando ?? ['id' => 0, 'nome' => '', 'tipo' => 'convenio', 'dia_fechamento' => 0, 'repasse_partes' => 2, 'repasse_de' => 3, 'valor_avaliacao' => null, 'valor_aula' => null, 'ativo' => 1];
+$c = $editando ?? ['id' => 0, 'nome' => '', 'tipo' => 'convenio', 'dia_fechamento' => 0, 'repasse_partes' => 2, 'repasse_de' => 3, 'valor_avaliacao' => null, 'valor_aula' => null, 'folha_meses' => 0, 'ativo' => 1];
 
 cabecalho('Categorias');
 ?>
@@ -93,6 +94,14 @@ cabecalho('Categorias');
       <label>Dia do fechamento
         <input type="number" name="dia_fechamento" min="0" max="28" value="<?= (int) $c['dia_fechamento'] ?>">
         <small class="dica">20 = fecha do dia 21 ao dia 20. Deixe 0 para o mês inteiro (dia 1 ao último dia).</small>
+      </label>
+      <label>Entra na folha
+        <select name="folha_meses">
+          <?php foreach ([0 => 'Do mesmo mês do fechamento', 1 => '1 mês depois', 2 => '2 meses depois', 3 => '3 meses depois', 4 => '4 meses depois'] as $n => $txt): ?>
+            <option value="<?= $n ?>" <?= (int) ($c['folha_meses'] ?? 0) === $n ? 'selected' : '' ?>><?= e($txt) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <small class="dica">Quando o convênio paga depois. Ex.: Bensaude de outubro (21/09 a 20/10) pago na folha de dezembro = 2 meses depois. Só muda a Folha por profissional; os lançamentos não mudam.</small>
       </label>
       <div class="dupla">
         <label>Profissional recebe (partes)<input type="number" name="repasse_partes" min="1" max="20" value="<?= (int) $c['repasse_partes'] ?>"></label>

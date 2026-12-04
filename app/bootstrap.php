@@ -306,6 +306,26 @@ function fechamento_padrao(array $cat): string
     return date('Y-m', strtotime(mes_do_fechamento($cat, date('Y-m-d')) . '-01 -1 month'));
 }
 
+/** Quantos meses depois do fechamento o convênio entra na folha (0 = na folha do mesmo mês). */
+function folha_meses(array $cat): int
+{
+    return max(0, min(6, (int) ($cat['folha_meses'] ?? 0)));
+}
+
+/** Fechamento do convênio que entra na folha de um mês ('Y-m'). Ex.: Bensaude com 2 meses, folha de dezembro → fechamento de outubro. */
+function fechamento_da_folha(array $cat, string $folhaYm): string
+{
+    $n = folha_meses($cat);
+    return $n ? date('Y-m', strtotime("$folhaYm-01 -$n months")) : $folhaYm;
+}
+
+/** Mês da folha em que entra um fechamento ('Y-m'). */
+function folha_do_fechamento(array $cat, string $ym): string
+{
+    $n = folha_meses($cat);
+    return $n ? date('Y-m', strtotime("$ym-01 +$n months")) : $ym;
+}
+
 /** Fechamentos que podem ser escolhidos no lançamento de convênio: o atual e os 5 anteriores. */
 function meses_fechamento(array $cat, ?string $incluir = null): array
 {

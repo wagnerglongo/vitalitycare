@@ -20,7 +20,8 @@ declare(strict_types=1);
 // Versão 10 (VitalityCare): setor do usuário (equipe multi / clínica) para separar listas e lançamentos.
 // Versão 11 (VitalityCare): setor do paciente (automático, equipe multi, clínica ou os dois); os pacientes
 //           que estavam na clínica pela categoria (ex.: Bensaude da folha) passam para a equipe multi.
-const VERSAO_BANCO = 11;
+// Versão 12 (VitalityCare): categoria com "entra na folha N meses depois" (o Bensaude de 21/09 a 20/10 é pago depois).
+const VERSAO_BANCO = 12;
 
 function tabela_tem_coluna(string $tabela, string $coluna): bool
 {
@@ -88,6 +89,9 @@ function garantir_banco(): void
     semear_categorias();
     if ($versaoAntes < 9) {
         semear_clinica();
+    }
+    if ($versaoAntes > 0 && $versaoAntes < 12) {
+        adicionar_coluna_se_faltar('categorias', 'folha_meses', 'TINYINT NOT NULL DEFAULT 0');
     }
     if ($versaoAntes > 0 && $versaoAntes < 11) {
         adicionar_coluna_se_faltar('pacientes', 'setor', 'VARCHAR(10) NULL');
@@ -162,6 +166,7 @@ function criar_tabelas(): void
         repasse_de TINYINT NOT NULL DEFAULT 1,
         valor_avaliacao DECIMAL(10,2) NULL,
         valor_aula DECIMAL(10,2) NULL,
+        folha_meses TINYINT NOT NULL DEFAULT 0,
         ativo TINYINT NOT NULL DEFAULT 1,
         criado_em DATETIME NOT NULL
     )$fim");

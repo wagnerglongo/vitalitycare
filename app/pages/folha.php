@@ -11,7 +11,8 @@ $profs = [];
 $totCat = [];
 $periodos = [];
 foreach ($convenios as $cid => $cat) {
-    [$ini, $fim] = periodo_fechamento($cat, $mesSel);
+    // cada convênio entra na folha com o seu fechamento (ex.: Bensaude de outubro na folha de dezembro)
+    [$ini, $fim] = periodo_fechamento($cat, fechamento_da_folha($cat, $mesSel));
     $periodos[$cid] = [$ini, $fim];
     $sql = 'SELECT pl.colaborador_id, co.nome, SUM(pl.valor) AS parte, SUM(pl.valor_bruto) AS bruto, SUM(CASE WHEN pl.pago = 1 THEN pl.valor ELSE 0 END) AS pago
         FROM plantoes pl JOIN colaboradores co ON co.id = pl.colaborador_id

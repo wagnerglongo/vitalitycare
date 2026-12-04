@@ -69,7 +69,8 @@ cabecalho('Fechamento · ' . $cat['nome']);
   <b>FECHAMENTO <?= e(mb_strtoupper($cat['nome'])) ?> · <?= e(mb_strtoupper(rotulo_fechamento($cat, $mesSel))) ?></b>
   <span>Total <?= dinheiro($geralBruto) ?> · <?= e($rotEmpresa) ?> <?= dinheiro($geralBruto - $geralProf) ?> · Profissionais <?= dinheiro($geralProf) ?></span>
 </div>
-<p class="legenda">Período de <?= data_br($ini) ?> a <?= data_br($fim) ?>. Cada total é dividido em <?= (int) $cat['repasse_de'] ?> partes: <?= $partesEmpresa ?> da <?= e($rotEmpresa) ?> e <?= (int) $cat['repasse_partes'] ?> do profissional (vai para a folha).</p>
+<p class="legenda">Período de <?= data_br($ini) ?> a <?= data_br($fim) ?>. Cada total é dividido em <?= (int) $cat['repasse_de'] ?> partes: <?= $partesEmpresa ?> da <?= e($rotEmpresa) ?> e <?= (int) $cat['repasse_partes'] ?> do profissional.
+  <?php $ymFolha = folha_do_fechamento($cat, $mesSel); ?><b>Entra na folha de <?= e(MESES[(int) substr($ymFolha, 5)] . '/' . substr($ymFolha, 0, 4)) ?></b><?= folha_meses($cat) ? ' (' . folha_meses($cat) . ' ' . (folha_meses($cat) > 1 ? 'meses' : 'mês') . ' depois do fechamento)' : '' ?>.</p>
 
 <div class="blocos">
 <?php foreach ($profs as $c): ?>
