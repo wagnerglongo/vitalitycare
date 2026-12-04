@@ -21,7 +21,9 @@ declare(strict_types=1);
 // Versão 11 (VitalityCare): setor do paciente (automático, equipe multi, clínica ou os dois); os pacientes
 //           que estavam na clínica pela categoria (ex.: Bensaude da folha) passam para a equipe multi.
 // Versão 12 (VitalityCare): categoria com "entra na folha N meses depois" (o Bensaude de 21/09 a 20/10 é pago depois).
-const VERSAO_BANCO = 12;
+// Versão 13 (VitalityCare, confirmado em 04/12/2026): a folha leva o nome do mês em que é paga. Convênios de mês
+//           fechado (1 a 30/31) entram na folha do mês seguinte; o Bensaude (21 a 20) entra 2 meses depois.
+const VERSAO_BANCO = 13;
 
 function tabela_tem_coluna(string $tabela, string $coluna): bool
 {
@@ -92,6 +94,10 @@ function garantir_banco(): void
     }
     if ($versaoAntes > 0 && $versaoAntes < 12) {
         adicionar_coluna_se_faltar('categorias', 'folha_meses', 'TINYINT NOT NULL DEFAULT 0');
+    }
+    if ($versaoAntes < 13) {
+        db()->exec("UPDATE categorias SET folha_meses = 1 WHERE tipo = 'convenio' AND folha_meses = 0");
+        db()->exec("UPDATE categorias SET folha_meses = 2 WHERE tipo = 'convenio' AND LOWER(nome) LIKE 'bensa%de%'");
     }
     if ($versaoAntes > 0 && $versaoAntes < 11) {
         adicionar_coluna_se_faltar('pacientes', 'setor', 'VARCHAR(10) NULL');

@@ -3,7 +3,7 @@
 // (Fisio particular, Bensaude, Pilates particular, TotalPass...), cada um no seu período.
 exigir('fechamento');
 $convenios = array_filter(categorias(), fn($c) => eh_convenio($c) && ($c['ativo'] || q('SELECT 1 FROM plantoes WHERE categoria_id = ? LIMIT 1', [$c['id']])->fetch()));
-$mesSel = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) ($_GET['mes'] ?? '')) ? $_GET['mes'] : date('Y-m', strtotime('first day of last month'));
+$mesSel = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) ($_GET['mes'] ?? '')) ? $_GET['mes'] : date('Y-m'); // a folha leva o nome do mês em que é paga
 $anterior = date('Y-m', strtotime("$mesSel-01 -1 month"));
 $proximo = date('Y-m', strtotime("$mesSel-01 +1 month"));
 
